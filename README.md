@@ -4,6 +4,8 @@
 
 [English](README.en.md) · [当前状态](docs/CURRENT_STATUS.md) · [下载与校验](docs/PUBLIC_DOWNLOADS.md) · [构建指南](docs/PUBLIC_BUILD.md)
 
+**Magisk 分支**基于正式版 0.0.4 和原版十字键鼠标，在启动分区集成 Magisk 31.1，并预装管理器。[构建 root 版镜像](docs/MAGISK_0.0.4.md)
+
 **当前正式版 0.0.4 · 2026-11-22**。一张系统卡支持十二款 H700 掌机。首次开机默认进入 35XX H 组，音量键切换五组面板，十字键只在当前组内选机型。保存后，下次按电源直接进入 Android。
 
 [各机型首次开机按键表](docs/H700_BOOT_GUIDE_0.0.4_zh-CN.md) · [0.0.4 发行说明](docs/ROC_OS_0.0.4_20261122.md) · [网盘与 SHA-256](docs/PUBLIC_DOWNLOADS.md)

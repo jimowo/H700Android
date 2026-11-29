@@ -4,6 +4,8 @@
 
 [中文](README.md) · [Current status](docs/CURRENT_STATUS.md) · [Downloads and hashes](docs/PUBLIC_DOWNLOADS.md) · [Build guide](docs/PUBLIC_BUILD.md)
 
+**Magisk branch.** This variant adds Magisk 31.1 to the 0.0.4 boot image and preinstalls its manager. It uses the stock D-pad mouse. [Build the rooted image (Chinese)](docs/MAGISK_0.0.4.md)
+
 **Current release 0.0.4 · November 22, 2026.** One TF1 card image supports twelve H700 models. From a fresh card, press Power and wait for the selector. Each Volume press and release switches panels and restarts the menu. Wait for the menu to start again between presses.
 
 | Model | Volume key from a fresh boot |

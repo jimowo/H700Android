@@ -1,20 +1,23 @@
 #!/bin/bash
 set -eo pipefail
-root=$(realpath "${1:?Use tools/build_h700_low_pressure.ps1 -Execute}")
+source_root=${1:?Use tools/build_h700_low_pressure.ps1 -Execute}
 shift
-test -f "$root/build/envsetup.sh"
 test "$#" -gt 0
-for target in "$@"; do
-    if [ "$target" = H700NavigationFix ] && [ "$#" != 1 ]; then
-        echo 'H700NavigationFix must run alone; no other build target is permitted' >&2
-        exit 2
-    fi
-    case "$target" in systemimage|vendorimage|ramdisk|adbd|vold|services|Settings|SettingsIntelligence|SystemUI|MediaProvider|LatinIME|LeanbackIME|Calendar|DocumentsUI|RGSPLauncher|RGSPNavigation|H700Apps|H700Navigation|H700Input|H700KernelInput|H700Lid|H700Rotation|H700RotationFramework|H700ReleaseImage|H700ReleaseImageMT|H700Arm64Feasibility|H700Arm64Isolated|rgsp_vsync_probe|rgsp_egl_import_probe|hwcomposer.cupid|libsurfaceflinger|PermissionController) ;;
-        H700DualAbiWindow|H700DualAbiBoot|H700DualAbiImage|H700DualAbiAudit|H700DualAbiBootEntry|H700DualAbiEntryImage|H700DualAbiHandoff|H700DualAbiHandoffImage|H700DualAbiTestNavigation|H700DualAbiTestImage|H700DualAbiTestAudit|H700DualAbiInteraction|H700DualAbiParity|H700DualAbiParityApps|H700DualAbiParityUi|H700DualAbiParityServices|H700DualAbiParityVold|H700DualAbiParityOverlay|H700DualAbiParityLinkage|H700DualAbiParityVoldAudit|H700DualAbiParitySettingsApi|H700DualAbiParityPayload|H700DualAbiParityStage|H700DualAbiParityFinal|H700DualAbiParitySeal|H700DualAbiParityImage) ;;
-        H700DualAbiDefaultsStage|H700DualAbiDefaultsImage|H700AyaspaceInspect|H700AyaspaceCompat|H700ReadinessBuild|H700ReadinessStage|H700ReadinessBrandingAudit|H700QsBrightness|H700Source64Prepare|H700Source64Graph|H700Source64Build|H700Source64Audit|H700Source64Card|H700Source64CardAudit|H700ReleasePrep|H700SourceInventory|H700BuildManifest|H700ReleaseKeys|H700UserPrepare|H700UserGraph|H700UserBuild|H700UserSigningProbe|H700FinalizationProbe|H700NavigationFix) ;;
-        *) echo "Unsupported target: $target" >&2; exit 2 ;;
-    esac
-done
+if [ "$1" != H700Magisk31Card ]; then
+    root=$(realpath "$source_root")
+    test -f "$root/build/envsetup.sh"
+    for target in "$@"; do
+        if [ "$target" = H700NavigationFix ] && [ "$#" != 1 ]; then
+            echo 'H700NavigationFix must run alone; no other build target is permitted' >&2
+            exit 2
+        fi
+        case "$target" in systemimage|vendorimage|ramdisk|adbd|vold|services|Settings|SettingsIntelligence|SystemUI|MediaProvider|LatinIME|LeanbackIME|Calendar|DocumentsUI|RGSPLauncher|RGSPNavigation|H700Apps|H700Navigation|H700Input|H700KernelInput|H700Lid|H700Rotation|H700RotationFramework|H700ReleaseImage|H700ReleaseImageMT|H700Arm64Feasibility|H700Arm64Isolated|rgsp_vsync_probe|rgsp_egl_import_probe|hwcomposer.cupid|libsurfaceflinger|PermissionController) ;;
+            H700DualAbiWindow|H700DualAbiBoot|H700DualAbiImage|H700DualAbiAudit|H700DualAbiBootEntry|H700DualAbiEntryImage|H700DualAbiHandoff|H700DualAbiHandoffImage|H700DualAbiTestNavigation|H700DualAbiTestImage|H700DualAbiTestAudit|H700DualAbiInteraction|H700DualAbiParity|H700DualAbiParityApps|H700DualAbiParityUi|H700DualAbiParityServices|H700DualAbiParityVold|H700DualAbiParityOverlay|H700DualAbiParityLinkage|H700DualAbiParityVoldAudit|H700DualAbiParitySettingsApi|H700DualAbiParityPayload|H700DualAbiParityStage|H700DualAbiParityFinal|H700DualAbiParitySeal|H700DualAbiParityImage) ;;
+            H700DualAbiDefaultsStage|H700DualAbiDefaultsImage|H700AyaspaceInspect|H700AyaspaceCompat|H700ReadinessBuild|H700ReadinessStage|H700ReadinessBrandingAudit|H700QsBrightness|H700Source64Prepare|H700Source64Graph|H700Source64Build|H700Source64Audit|H700Source64Card|H700Source64CardAudit|H700ReleasePrep|H700SourceInventory|H700BuildManifest|H700ReleaseKeys|H700UserPrepare|H700UserGraph|H700UserBuild|H700UserSigningProbe|H700FinalizationProbe|H700NavigationFix) ;;
+            *) echo "Unsupported target: $target" >&2; exit 2 ;;
+        esac
+    done
+fi
 # Refuse direct, unconstrained execution of this build entry point.
 cg=$(awk -F: '$1 == "0" {print $3}' /proc/self/cgroup)
 test -n "$cg"
@@ -35,6 +38,13 @@ export GOGC=50
 export JAVA_TOOL_OPTIONS='-Xmx2048m'
 export NINJA_ARGS='-j1'
 export MAKEFLAGS='-j1'
+if [ "$1" = H700Magisk31Card ]; then
+    shift
+    tools_dir=$(dirname "$(realpath "$0")")
+    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$tools_dir" python3 "$tools_dir/release/package_h700_magisk31.py" "$@"
+    echo "LOW_PRESSURE_COMPLETE=$(date -Is)"
+    exit 0
+fi
 if [ "$#" = 1 ] && [ "$1" = H700NavigationFix ]; then
     PYTHONPATH="$(dirname "$(realpath "$0")")" python3 "$(dirname "$(realpath "$0")")/release/build_navigation_fix.py"
     echo "LOW_PRESSURE_COMPLETE=$(date -Is)"
