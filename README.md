@@ -44,7 +44,7 @@
 | --- | --- | --- |
 | IPTV/直播硬解播放（CedarX 直连通道） | ✅ 实测 | xplayerdemo 播 UDP 组播流：VPU 624MHz、H.264 连续解码零崩溃。注意内嵌 2017 年 OpenSSL 仅支持 TLS 1.0/1.1，IPTV 源需 http/udp 形态 |
 | 蓝牙（RTL8821CS） | ✅ 实测 | uart1 H5 全栈：固件下载 132 块/1.15s、HCI 序列全绿、Adapter 稳定 ON、重启持久。真根因是 vendor lib 从不断言 RTS（芯片 CTS 接在 uart1 RTS 上被禁止发送），共 10 项用户态修复，零内核改动 |
-| Recovery（按住 L1+R1 开机进入） | ✅ | TF1 备份/恢复/刷卡/USB 存储/升级安装，正常开机零影响。基于 [gtr85566-coder/rocosrg35xxhrecovery](https://github.com/gtr85566-coder/rocosrg35xxhrecovery) 移植，感谢原作者的 recovery 实现；移植实录见 docs/RG35XXPLUS_RECOVERY_20261129.md |
+| Recovery（按住 L1+R1 开机进入） | ✅ | TF1 备份/恢复/刷卡/USB 存储/升级安装。注入点已移至 TF1 检测之后（2026-12-01 修复启动时序阻塞，实机回归：正常开机与 recovery 进入均通过）。基于 [gtr85566-coder/rocosrg35xxhrecovery](https://github.com/gtr85566-coder/rocosrg35xxhrecovery) 移植，感谢原作者的 recovery 实现；移植实录见 docs/RG35XXPLUS_RECOVERY_20261129.md |
 | 首启默认桌面 AT4K | ✅ | 一次性供给（`roc-default-home`）：写 HOME 角色后落标记，用户此后任何选择永久优先 |
 | 单 HOME 精简 | ✅ | 移除 RGSPLauncher 与 Launcher3QuickStep（约 8.7M），镜像仅 AT4K 一个桌面 |
 | 卡刷包可复现 | ✅ | 同环境两次 pack 逐字节一致（仅 ext4 固有时间戳差异）；`ROC_USE_004_BOOT` + `E2FSPROGS_FAKE_TIME` 固化 |

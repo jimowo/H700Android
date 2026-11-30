@@ -98,12 +98,40 @@ recovery 内报 "TF1 not found"；TF 卡拔插至读卡器数据完好（分区�
 在此启动时序下会阻塞 TF 控制器初始化。此前"正常开机零影响"的验证
 未覆盖多次异常断电后的启动路径。
 
-**影响范围**：含 recovery 注入的 boot.img（v0.0.4-patch3 卡刷包）。
-升级包路线（只写 system/vendor，不碰 boot）不受影响。
+**影响范围**（2026-12-01 更正）：仅限**单独 dd 刷入设备的 recovery 实验
+boot**（repack.sh 产物）。经逐字节核验，v0.0.4-patch3 **卡刷包的 boot 区
+从未包含 recovery 注入**——boot 区 sha256 `67a2b4ec…`，其 ramdisk init 为
+公开构建加固版（第 4 行即写明 "deliberately has no TF1 recovery path"，
+无 /recovery、无 keycheck）。当时因设备变砖且无法即时排除，release 对
+卡刷包一并挂了暂缓警示，属保守误伤。升级包路线（只写 system/vendor，
+不碰 boot）自始不受影响。
 
-**recovery 集成暂停，待重新设计**：
-1. keycheck 移出主启动路径（TF 挂载之后非阻塞检测），或
+**recovery 集成暂停，待重新设计**（已在 2026-12-01 按方案 1 落地，见下节）：
+1. keycheck 移出主启动路径（TF 检测之后非阻塞检测），或
 2. U-Boot 层判定按键后修改 cmdline（init 零注入），或
 3. 独立 recovery 分区方案（需 GPT 改动）
 
 原版 boot 备份（boot-stock.img）继续保留，供已刷用户恢复。
+
+## ✅ 修复（2026-12-01）：注入点移至 TF1 检测之后，实机回归通过
+
+**方案**：采用上节方案 1。注入锚点从 init 前部改到 TF1 检测完成之后
+（`fail "TF1 is unavailable"` 判定行的下一行），keycheck 按键轮询只在
+控制器探测成功后运行，不再可能阻塞 TF 初始化。注入脚本沉淀为
+`tools/rg35xxplus-recovery/inject_init.py`（幂等，锚点不匹配即报错）。
+
+**构建**：`ramdisk-fixed.gz`（6,429,980 B，含 /recovery 9 文件 + 注入版
+init）→ repack → `boot-fixed.img`，sha256
+`c239f4e63293a161605b77d468177101476bc567039546bb4bb7123eb9e0c554`。
+
+**实机回归（RG35XX Plus，2026-12-01）**：
+
+| 项 | 结果 |
+| --- | --- |
+| 刷入 boot 分区（p4）回读 | 逐字节一致（sha256 `c239f4e6…`） |
+| 正常开机（adb reboot 热重启） | ~90 秒进 Android，`sys.boot_completed=1`，无卡 logo |
+| L1+R1 冷启动 | 用户实测进入 recovery 菜单（Backup / Restore / Install update / UMS 等） |
+
+**结论**：recovery 集成恢复。修复版 boot 已并入 v0.0.4-patch3 卡刷包
+（boot 区原位替换，其余区域逐字节不变，双向哈希证明），升级包路线不变。
+曾单独刷过实验 boot 的用户可改刷修复版 boot-fixed.img（随 release 提供）。
