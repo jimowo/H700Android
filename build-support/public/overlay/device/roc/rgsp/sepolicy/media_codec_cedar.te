@@ -1,4 +1,7 @@
-# VPU: CedarX reads /system/etc/cedarc.conf during component bring-up. The
-# read is non-fatal (decode works without it) but produces two avc denials;
-# grant it explicitly so sepolicy stays clean.
-allow mediacodec system_file:file r_file_perms;
+# ROC VPU wiring: CedarX reads /system/etc/cedarc.conf during component
+# bring-up. The stock label (system_file) is neverallow-protected against
+# media processes (treble partition isolation), so the read fails with two
+# avc denials per component creation. Non-fatal for decode, but grant it
+# cleanly via a dedicated type.
+type cedarc_conf_file, file_type;
+allow mediacodec cedarc_conf_file:file r_file_perms;

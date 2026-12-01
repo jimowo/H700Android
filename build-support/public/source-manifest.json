@@ -1123,8 +1123,8 @@
     },
     {
       "path": "device/roc/rgsp/sepolicy/file_contexts",
-      "bytes": 44,
-      "sha256": "50255ada793e0eef25b0f55dbdd656d3115d8b33b981f1b13b68880af670a258",
+      "bytes": 162,
+      "sha256": "752f139bce4a3423d5e22b028aee2f906c124c6a3004aa187c45ded603ff1b84",
       "mode": 493,
       "input": {
         "kind": "repository",
@@ -17812,6 +17812,16 @@
       "input": {
         "kind": "repository",
         "path": "build-support/public/overlay/device/roc/rgsp/sepolicy/hal_wifi_default_caps.te"
+      }
+    },
+    {
+      "path": "device/roc/rgsp/sepolicy/media_codec_cedar.te",
+      "bytes": 413,
+      "sha256": "9ae1c4f39983ae43e4a766d96fca2cb99e3ddf9673b8684333e993736aa31def",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/device/roc/rgsp/sepolicy/media_codec_cedar.te"
       }
     },
     {
