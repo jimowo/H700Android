@@ -74,59 +74,68 @@ manifest 纪律：以上 3 个 overlay 文件需经 `tools/public_build/manifest
 「media_codecs.xml 含 OMX.allwinner.video.decoder.avc」+「ueventd 含 cedar_dev」断言；
 之后走 `release.sh --doctor` → 全量管线。
 
-## 7. HEVC/VP9 扩展波次结论（12-01，**未通过，不纳入正式 xml**）
+## 7. HEVC/VP9 扩展波次（12-01：**最终已修复，三格式全通过**）
 
-在设备上按 cupid 模板加入 `OMX.allwinner.video.decoder.hevc/vp9` 声明并重建
-MediaCodecList 后：
+### 7.0 最终状态（vendor ABI 重打包后）
 
-- 两条目在 MediaCodecList 的 ALL_CODECS dump 里**完全不存在**（连
-  `types=[NONE]` 残骸都没有）——对应 `OmxStore::listRoles` 的
-  `nodes.count(name)` 跳过：组件虽在 libOmxCore.so 的字符串表里，但运行时
-  `IOmx.listNodes()` 没有注册它们；
-- 参数化探针直接 `createByCodecName`（绕过列表）：两者均返回
-  `Failed to initialize ..., error 0xfffffffe`，随后软解
-  `c2.android.hevc.decoder` / `c2.android.vp9.decoder` 正常出帧
-  （121 帧 / 68.3 / 64.2 fps）——**软解回退路径健康**；
-- 组件名顺序调换、rank 属性、cedar_dev 权限均排除（avc 在同样条件下通过）；
-- 插件层正常：`libawh265.so`、`libawh265soft.so`、`libawvp9HwAL.so` 加载与
-  `register Vp9Hw decoder success` 均有日志，缺口在 **OMX wrapper 注册层**，
-  与此前「CedarX 直连可用、MediaCodec 未注册 allwinner 组件」的记载吻合。
+**H.264 / HEVC / VP9 三格式硬解全部通过**：三轮 × 三格式共 9 次解码，
+均为 `VERDICT: HARDWARE DECODE PATH WORKS`、零崩溃：
 
-**判定：HEVC/VP9 不是配置能开的——需要 vendor prebuilt libOmxCore 的注册
-修复（无源码，属新工程）；正式 overlay 只保留已验证的 avc 条目。**
-若后续要强推：路径是替换/补建 libOmxCore 注册项或改走 Codec2 vendor 插件，
-两者均需 vendor 侧工程，不属于本轮配置接线范围。
+```
+video/avc  -> OMX.allwinner.video.decoder.avc   121帧 64.1-64.4 fps
+video/hevc -> OMX.allwinner.video.decoder.hevc  121帧 63.7 fps
+video/vp9  -> OMX.allwinner.video.decoder.vp9   121帧 61.7-62.3 fps
+```
 
-### 7.1 是芯片不支持吗？——不是（2026-12-01 CedarX 直连补证）
+修复前两者 `enumerated=false` + `createByCodecName 0xfffffffe`；修复后
+`enumerated=true` 且三条 by-name 直创全部成功——证明根因不是芯片、不是
+OMX 注册缺失，而是下面 7.1 的 prebuilt ABI 错误。
 
-用户提问「是否 H700 芯片不支持」，追加取证结论：**芯片和驱动层支持 HEVC/VP9，
-失败纯粹在 Android 媒体框架/vendor 预编译产物的接线层**。证据：
+### 7.1 根因：上游 `_64` 目录里的 32 位库（已实证）
 
-1. CedarX 插件层实测（demo 启动 logcat）：`libawh265.so`（HEVC 硬件解码器）
-   与 `libawvp9HwAL.so` 均成功 dlopen，`register Vp9Hw decoder success` 正常
-   输出——Allwinner CedarX 栈认识并装配了这两种格式的硬件解码器；
-2. prebuilt 库存在明显 ABI 错位（同一日志）：
-   `dlopen '/vendor/lib64/libawh265soft.so' fail: "... is 32-bit instead of 64-bit"`、
-   `libawvp9soft.so` 同类报错。即 vendor 分区里标称 64 位的软解插件实际是
-   32 位 ELF——这是 vendor 产物拼装问题，与芯片能力无关；
-3. CedarX demo（`vdecoderDemo`）本身因已知 CFI 兼容病
-   （`libMemAdapter.so(__cfi_check_fail)`，ROSETTA §5.5 记录过）无法在此二进制上
-   直接验证 HEVC 出帧，但日志已足以定位「插件在、OMX wrapper 未注册」的分层事实；
-4. 对照：H.264 在同一套库、同一 cedar_dev 权限下全链路通过（5 轮 63–65fps），
-   证明 VPU 硬件、ION、显示链均健康。
+扩展波次初期按 cupid 模板加入 HEVC/VP9 声明后：
 
-**因果链最终表述**：H700 VPU 支持 HEVC/VP9 → vendor CedarX 插件可用 →
-但 vendor 预编译的 `libOmxCore` 运行时未把这两个组件注册进 `IOmx.listNodes()`，
-且部分插件 `.so` 32/64 位架构错放 → Android MediaCodec 框架层看不到它们 →
-软解回退（健康）。修复需要 vendor 侧重编/重打包 `libOmxCore` 与错位插件，
-或改走 Codec2 vendor 插件路线；非配置问题。
+- 两条目在 MediaCodecList 的 ALL_CODECS dump 里完全不存在，
+  `createByCodecName` 返回 `0xfffffffe`；
+- CedarX demo 日志揭示关键证据：
+  `dlopen '/vendor/lib64/libawh265soft.so' fail: "... is 32-bit instead of 64-bit"`
+  （`libawvp9soft.so`、`libawwmv12soft.so` 同类）；
+- 树内审计：`frameworks/av/media/libcedarc/library/androidq_64/` 共 23 个
+  `.so`，其中恰好这 3 个是 32 位 ELF（BuildID 与 `_32` 版本相同）；
+  `amm60_64/` 中同名库是正确 64 位且依赖列表完全一致；
+- 所以「OMX 节点未注册」的表象是 ABI 错位导致 CedarX 插件加载失败，
+  进而组件能力探测失败的**下游症状**，不是独立根因。
+
+### 7.2 修复（vendor 侧重打包，已实机验证）
+
+1. 从 `library/amm60_64/` 取 3 个正确 64 位库，覆盖
+   `library/androidq_64/` 中的错误文件（备份在 `/work/binary-fix-backup/`）；
+2. 重编 vendor 变体：`m libawh265soft.vendor libawvp9soft.vendor
+   libawwmv12soft.vendor -j8`；确认 `vendor/lib64/` 输出为 ELF 64-bit aarch64；
+3. 固化到外置盘 `/Volumes/MORE/roc-build/binary-fixes/20261201-cedarx-abi/`
+   （3 个 `.so` + 幂等 `apply.sh`；哈希：
+   `a6c8a241…`/`197ddc26…`/`8bc0ad4d…`）——全量 prepare 后须先跑该脚本再构建；
+4. 实机三格式三轮稳定通过（7.0）。
+
+**注意**：CedarX demo 自身仍会崩 `__cfi_check_fail`（libMemAdapter CFI 与
+demo 混编问题，ROSETTA §5.5 已记录），与 Android MediaCodec 路径无关，
+不影响本修复结论。
+
+### 7.3 正式 overlay 更新
+
+`build-support/public/overlay/device/roc/rgsp/configs/media_codecs.xml` 需追加
+HEVC 与 VP9 两条声明（已实机验证），连同 3 个二进制经外置盘固化，一并进入
+下次发布管线；正式构建步骤：
+`apply.sh` → manifest/prepare → `m libaw*.vendor` → `release.sh --doctor` → 全量。
+
 
 ## 6. 已知限制与下一波次（历史记录的部分结论已被 §7 更新）
 
-- 本轮只验 H.264 解码；HEVC/VP9/编码路径按 cupid 23 条声明清单逐波扩展。
+- 本轮已验 H.264/HEVC/VP9 三格式解码（见 §7）；编码路径与其余长尾格式（mjpeg/mpeg4/vc1 等）未验证，按 cupid 声明清单逐波扩展。
 - `libawmpeg4base.so` 插件初始化警告（Invalid plugin）不影响 avc 路径。
 - 本机调试态（12-01 会话末已清理）：设备 vendor/etc/media_codecs.xml 已恢复
   release 版（sha256 `152e5797…`），VpuProbe 已卸载、`/data/local/tmp/vputest/`
   已删除；`/dev/cedar_dev` 的 0666 权限随重启恢复为 release 默认 0600，
-  正式版由 ueventd overlay 在设备节点创建时落权。
+  正式版由 ueventd overlay 在设备节点创建时落权。上述状态为 §7 修复前记录；
+  §7 修复验证阶段曾临时恢复探针 xml/so/APK，最终发布前需再次按同一清单清理。
 - 软解回退保持可用：OMX.google.h264.decoder 与 c2.android.avc.decoder 未被禁用。
