@@ -67,12 +67,12 @@ VERDICT: HARDWARE DECODE PATH WORKS
 | --- | --- |
 | `build-support/public/overlay/device/roc/rgsp/configs/media_codecs.xml` | 加 avc 硬件声明（原有 product COPY_FILES 规则已安装它） |
 | `build-support/public/overlay/device/roc/rgsp/ueventd.rgsp.rc` | `/dev/cedar_dev 0660 mediacodec mediacodec` |
-| `build-support/public/overlay/device/roc/rgsp/sepolicy/media_codec_cedar.te` | 允许读 cedarc.conf |
+| ~~`media_codec_cedar.te`~~ | **已放弃**：treble 结构性死锁——/system 类型须挂 `system_file_type`（sepolicy_tests 属性检查），挂上又被 domain.te 的 vendor→system neverallow 拦（mediacodec 读不了）；donor BSP 把这套规则整文件注释正是此因。cedarc.conf 读取失败**非致命**（CedarX 回退默认配置，九次硬解验证均带此拒绝通过），保持与上游一致，avc 噪声见 §4 |
 
-manifest 纪律：以上 3 个 overlay 文件需经 `tools/public_build/manifest_tool.py set`
-逐项入库（唯一合法写入口）；内容门禁 `verify_image_content.py` 应新增
-「media_codecs.xml 含 OMX.allwinner.video.decoder.avc」+「ueventd 含 cedar_dev」断言；
-之后走 `release.sh --doctor` → 全量管线。
+manifest 纪律：media_codecs.xml 与 ueventd.rgsp.rc 已经
+`manifest_tool.py set` 同步（输入为 `android/h700-android10/` 基线树副本）；
+内容门禁已加 6 条断言（3 条 xml 声明 + 3 条 .so ELF 64 位）；发布走
+`release.sh`（ABI 补丁已接入 doctor/build 阶段）。注意 sepolicy 不再有任何改动。
 
 ## 7. HEVC/VP9 扩展波次（12-01：**最终已修复，三格式全通过**）
 

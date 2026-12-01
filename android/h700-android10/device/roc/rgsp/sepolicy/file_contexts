@@ -1,4 +1,1 @@
 /rgsp-persist(/.*)?    u:object_r:rootfs:s0
-
-# ROC VPU wiring: CedarX config read by the mediacodec HAL
-/system/etc/cedarc.conf    u:object_r:cedarc_conf_file:s0
