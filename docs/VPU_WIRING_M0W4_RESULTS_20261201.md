@@ -74,7 +74,30 @@ manifest 纪律：以上 3 个 overlay 文件需经 `tools/public_build/manifest
 「media_codecs.xml 含 OMX.allwinner.video.decoder.avc」+「ueventd 含 cedar_dev」断言；
 之后走 `release.sh --doctor` → 全量管线。
 
-## 6. 已知限制与下一波次
+## 7. HEVC/VP9 扩展波次结论（12-01，**未通过，不纳入正式 xml**）
+
+在设备上按 cupid 模板加入 `OMX.allwinner.video.decoder.hevc/vp9` 声明并重建
+MediaCodecList 后：
+
+- 两条目在 MediaCodecList 的 ALL_CODECS dump 里**完全不存在**（连
+  `types=[NONE]` 残骸都没有）——对应 `OmxStore::listRoles` 的
+  `nodes.count(name)` 跳过：组件虽在 libOmxCore.so 的字符串表里，但运行时
+  `IOmx.listNodes()` 没有注册它们；
+- 参数化探针直接 `createByCodecName`（绕过列表）：两者均返回
+  `Failed to initialize ..., error 0xfffffffe`，随后软解
+  `c2.android.hevc.decoder` / `c2.android.vp9.decoder` 正常出帧
+  （121 帧 / 68.3 / 64.2 fps）——**软解回退路径健康**；
+- 组件名顺序调换、rank 属性、cedar_dev 权限均排除（avc 在同样条件下通过）；
+- 插件层正常：`libawh265.so`、`libawh265soft.so`、`libawvp9HwAL.so` 加载与
+  `register Vp9Hw decoder success` 均有日志，缺口在 **OMX wrapper 注册层**，
+  与此前「CedarX 直连可用、MediaCodec 未注册 allwinner 组件」的记载吻合。
+
+**判定：HEVC/VP9 不是配置能开的——需要 vendor prebuilt libOmxCore 的注册
+修复（无源码，属新工程）；正式 overlay 只保留已验证的 avc 条目。**
+若后续要强推：路径是替换/补建 libOmxCore 注册项或改走 Codec2 vendor 插件，
+两者均需 vendor 侧工程，不属于本轮配置接线范围。
+
+## 6. 已知限制与下一波次（历史记录的部分结论已被 §7 更新）
 
 - 本轮只验 H.264 解码；HEVC/VP9/编码路径按 cupid 23 条声明清单逐波扩展。
 - `libawmpeg4base.so` 插件初始化警告（Invalid plugin）不影响 avc 路径。
