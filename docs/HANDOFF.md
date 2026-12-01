@@ -68,7 +68,7 @@ eject）→ 才能弹盘。
 | 任务 | 素材/位置 | 技术上下文 |
 | --- | --- | --- |
 | **用户验证新升级包/卡刷包**（全新刷机自启生效） | release v0.0.4-patch3 资产 | 需真机全新刷卡；当前设备已手动修好（验证脚本逻辑已过） |
-| **双击 Menu 后台管理器** | `~/Documents/35xx-plus/taskmanager-holdout/`（TaskManager.java + 实验版 NavigationService.java） | 卡片弹出后按键不进 TaskManager 的焦点根因未定位；代码未入库；onKeyEvent 分发在 NavigationService 顶部 |
+| ~~双击 Menu 后台管理器~~ **已放弃（12-01）** | `~/Documents/35xx-plus/taskmanager-holdout/`（**NOTES-20261201.md** 全记录） | 真机三轮定位后用户决策放弃——小内存设备无必要：①`ro.config.low_ram=true`，AMS 秒杀后台缓存进程（events 日志实锤）；②服务实跑 `platform_app` 域，SELinux 只许读同域进程 /proc，原设计注释声称的 su 域映射在树里不存在；③adb 注入键不进无障碍过滤器（验证必须物理按键）。期间修复 5 个真 bug（轴输入直译/焦点持有/prefs 读写/泄漏面板/杀灭诚实回报，诊断 APK 留档 built/），设备已恢复 release 版。**模块陷阱仍需记住：导航真身是 source64 的 ROCNavigation**（rgsp/RGSPNavigation 被 filter-out，改错目录产物进不了设备） |
 | **VPU 系统级硬解接线** | `/Volumes/MORE/roc-build/sync-out/`（CedarX demo 源码） | CedarX 直连已可用（xplayerdemo 实测 624MHz 零崩溃）；MediaCodec/Codec2 未注册 allwinner 组件，普通 App 走软解；预估周级 |
 | **纯 WPA3-SAE** | `~/Documents/35xx-plus/rtl8821cs-v512/`（v5.12 驱动已编译） | 阻塞点：kernel 4.9 的 nl80211 无 external-auth API；当前 supplicant 关 SAE 编译（kati 泄漏已修，见实录） |
 | **OTG 主机模式** | 需 longan 内核路线（`/work/longan` 2.4G） | 内核/DTB 层，公开管线不覆盖 |

@@ -97,7 +97,7 @@ Mac (Apple M4, APFS)
 | **VPU 系统级硬解接线**（MediaCodec→allwinner 组件） | ⏳ CedarX 直连已可用；素材在 `sync-out/` |
 | **纯 WPA3-SAE** | ⏳ v5.12 驱动已编译（`rtl8821cs-v512/`），待 nl80211 external-auth 适配 |
 | OTG 主机模式（内核/DTB） | ⏳ 需 longan 内核路线 |
-| 双击 Menu 后台管理器 | ⏳ 实验源码在 `taskmanager-holdout/` |
+| 双击 Menu 后台管理器 | ✗ 已放弃（12-01，low_ram 设备无必要；全记录 `~/Documents/35xx-plus/taskmanager-holdout/NOTES-20261201.md`） |
 
 ## 六、仓库实用工具（tools/）
 
