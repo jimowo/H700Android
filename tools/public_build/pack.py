@@ -216,6 +216,18 @@ def main(args):
                 out.write(chunk[:take])
                 written += take
         print("ROC_USE_004_BOOT: replaced prefix region (%d bytes) with 0.0.4 official boot chain" % written, flush=True)
+    # ROC_BOOT_IMG: replace the boot partition region (spec['boot']) with the
+    # given boot image (e.g. the RG35XX Plus recovery boot), zero-padded to
+    # the partition size. Done before gzip so no second full-image pass.
+    if os.environ.get("ROC_BOOT_IMG"):
+        boot_img = open(os.environ["ROC_BOOT_IMG"], "rb").read()
+        bstart, blen = spec["boot"]["offset"], spec["boot"]["bytes"]
+        if len(boot_img) > blen:
+            raise ValueError("ROC_BOOT_IMG larger than boot partition region")
+        with open(raw, "r+b") as out:
+            out.seek(bstart)
+            out.write(boot_img + b"\x00" * (blen - len(boot_img)))
+        print("ROC_BOOT_IMG: wrote %d bytes at %d (padded to %d)" % (len(boot_img), bstart, blen), flush=True)
     packed = raw.with_suffix('.img.gz')
     with raw.open('rb') as src, packed.open('xb') as dst:
         with gzip.GzipFile(filename='', fileobj=dst, mode='wb', compresslevel=6, mtime=0) as stream:

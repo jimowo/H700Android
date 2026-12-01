@@ -299,3 +299,24 @@ system 写入因 adb 掉线中断在半路 → 设备无法启动。恢复不用
 - 单 HOME（launcher3 移除）：✅ 用户实测
 - 5G 混合网络直连：✅ 用户实测（2026-11-30，Kwrt_5G 忘记重加后按 WPA2 直连成功）
 - 升级链路（校验→写入→重启→新系统）：✅ 两轮实测
+
+### 导航服务自启事故与修复（2026-12-01）
+
+用户全新整卡刷后报告：长按 Menu 无快捷设置、应用内单按 Menu 不能退出。
+排查确认**自启从未真正工作过**：
+
+- `rgsp-navigation-defaults.sh` 的 APK 路径守卫写死
+  `/system/app/RGSPNavigation/*`，而 APK 实际安装在
+  `/system/app/ROCNavigation/`——守卫永不匹配，脚本每次开机 `exit 1`，
+  标记永不落盘
+- 11-30 验收的"自启 ✅"实为调试期 adb 手动开启的设置残留在 userdata
+  （升级包路线不抹 userdata）；`verify_image_content.py` 当时只断言了
+  脚本**存在**，未断言其守卫与真实安装路径一致——内容门禁的第二课：
+  "文件在镜像里"不等于"文件能工作"
+- **修复**：守卫同时接受 RGSPNavigation/ROCNavigation 两个路径；实机
+  端到端验证（禁用服务+清标记模拟全新状态 → 重启 → 自动启用+标记落盘
+  +Menu 键功能正常）
+- **门禁加固**：verify_image_content.py 新增断言——defaults 脚本必须
+  接受实际安装路径
+- 连带清理：TaskManager 实验源码（未发布功能）自构建树隔离至独立留存，
+  树恢复 release 态（manifest 逐文件核对仅 2 处漂移，均为有意变更）

@@ -1023,8 +1023,8 @@
     },
     {
       "path": "device/roc/rgsp/rgsp-navigation-defaults.sh",
-      "bytes": 1844,
-      "sha256": "a440bec9e2f03a9c6ccd710a0c873f50335210df2f5e512214c1908553c6541d",
+      "bytes": 1872,
+      "sha256": "afa01ae65b0a0aa5c69f6e9f5baff4185c194d8cf5b35b75ef43b3f07806da05",
       "mode": 493,
       "input": {
         "kind": "repository",

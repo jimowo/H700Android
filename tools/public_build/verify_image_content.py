@@ -69,6 +69,15 @@ def main() -> int:
                   '/system/etc/init/rgsp-navigation-defaults.rc'):
         check(f'system: {inner} present',
               debugfs_dump(sysraw, inner, tmp / Path(inner).name))
+    nav = tmp / 'rgsp-navigation-defaults.sh'
+    if debugfs_dump(sysraw, '/system/bin/rgsp-navigation-defaults.sh', nav):
+        ntxt = nav.read_text(errors='replace')
+        # 2026-12-01 fix: the APK-path guard must accept the path the APK
+        # actually installs to (system/app/ROCNavigation); the original
+        # guard only matched system/app/RGSPNavigation and exited 1 on
+        # every boot, so the accessibility service was never auto-enabled.
+        check('system: nav defaults guard accepts installed APK path',
+              '/system/app/ROCNavigation/' in ntxt)
 
     # --- system: default-home provisioning + portal/country settings ---
     sh = tmp / 'roc-default-home.sh'
