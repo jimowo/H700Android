@@ -1,0 +1,4 @@
+# VPU: CedarX reads /system/etc/cedarc.conf during component bring-up. The
+# read is non-fatal (decode works without it) but produces two avc denials;
+# grant it explicitly so sepolicy stays clean.
+allow mediacodec system_file:file r_file_perms;

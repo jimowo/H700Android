@@ -1,0 +1,83 @@
+# VPU 接线 M0–W4 实测报告（2026-12-01）
+
+> 配套 `docs/VPU_TREBLE_WIRING_PLAN_20261201.md`。本轮完成 W1（声明枚举）、
+> W2（SELinux 清单收集）、W3（缓冲/显示链）、W4（选择策略）的**实机验证**，
+> 五连稳定解码通过。正式 release 待 manifest 同步 + 全量构建 + 内容门禁。
+
+## 1. 判决性结果
+
+```
+codec OMX.allwinner.video.decoder.avc types=[video/avc]   ← 能力查询通过
+by-type avc decoder: OMX.allwinner.video.decoder.avc       ← 普通 App 默认路线
+created decoder: OMX.allwinner.video.decoder.avc
+output format 640x480
+DONE frames=121 bytes=31893 fps=63.6 (OMX.allwinner.video.decoder.avc)
+VERDICT: HARDWARE DECODE PATH WORKS
+```
+
+5 次连续运行 63.6/63.9/64.9/64.5/63.8 fps、121/121 帧、零 crash。
+测试源：ffmpeg `testsrc` 640x480@24 H.264（120 帧）；探针
+`~/Documents/35xx-plus/vpu-probe/VpuProbe/`（dump MediaCodecList + 编码名指定
+解码到 Surface + 帧数/fps 报告），证据 `vpu-probe/evidence/`。
+
+## 2. 完整因果链（本轮最大产出）
+
+1. `media_codecs.xml` 加 `OMX.allwinner.video.decoder.avc` → 解析成功、
+   IOmxStore 枚举到节点、by-name 能创建组件（creatByCodecName 成功）。
+2. **关键机制**：MediaCodecList 构建时 `OmxInfoBuilder.queryCapabilities`
+   会真实实例化每个 OMX 组件来探测能力。当时 `/dev/cedar_dev` 是
+   `0600 root:root`，`mediacodec`(uid 1046) 打不开 → `VeInitialize` 报
+   `open /dev/cedar_dev fail` → **失败清理路径 `VeRelease(NULL)` 崩溃
+   media.codec 服务**（tombstone: VeRelease+20 ← OmxDecoderCreate+352 ←
+   OMX_GetHandle）；能力被摘除 → `types=[NONE]` → by-type 永远跳过硬件。
+3. `chmod 0666 /dev/cedar_dev` + 重启 omx 服务使列表重建 →
+   `types=[video/avc]` → H.264 默认 `OMX.allwinner`，无 rank 花招。
+   **正式修复用 0660 mediacodec:mediacodec（收紧，见 ueventd overlay）。**
+4. ION/gralloc 链**没有问题**：出帧正常、5 轮无花屏/无崩溃——W3 预案 A
+   （树内重编 non-CFI 库）大概率用不上。
+
+## 3. 走过的弯路（结论，勿重复）
+
+- `rank="1"` xml 属性、`debug.stagefright.omx_default_rank`、`debug.stagefright.ccodec`
+  全部试过——**均非杠杆**：真正决定 by-type 的是 `types=[NONE]` vs
+  `[video/avc]`，即 cedar_dev 权限下能力查询的成败。正式 xml 无需 rank。
+- `update="true" enabled="false"` 试图禁用 c2.android.avc.decoder 在 vendor
+  parser 里必然失败（`cannot update non-existing codec`）——C2 条目由 APEX
+  parser 管理，vendor xml 看不见它。
+- `adb shell screenrecord` 在这台 BSP 上只录 4 帧静态流；测试素材用 Mac
+  ffmpeg 生成（`/tmp/probe-src.mp4`，120 帧）。
+- scoped storage 挡 `/sdcard/probe.mp4` 读取；测试文件放 app 私有目录
+  （`requestLegacyExternalStorage` 不足）。
+- 探针自身两个 bug：`decoding` 标志没置 true（循环体从未跑）；
+  `dumpCodecList` 的 by-type 试建无异常保护（ccodec=0 时炸 app）。
+- 权限修复**必须在列表构建前生效**：运行期 chmod 后要重启
+  `vendor.media.omx` + `media` 才会重建 MediaCodecList（重启设备亦可，
+  但正式版由 ueventd 在设备节点创建时即设权，无此窗口）。
+
+## 4. SELinux 清单（W2）
+
+唯一拒绝：`mediacodec` 读 `/system/etc/cedarc.conf`（system_file:file），
+2 条/次组件创建，非致命（无此文件解码照常）。已写
+`device/roc/rgsp/sepolicy/media_codec_cedar.te` 放行。cedar_dev 访问零拒绝
+（BSP 策略本就允许 mediacodec→cedar_device）。
+
+## 5. 正式改动集（已放 overlay，待同步 manifest 与构建）
+
+| 文件 | 作用 |
+| --- | --- |
+| `build-support/public/overlay/device/roc/rgsp/configs/media_codecs.xml` | 加 avc 硬件声明（原有 product COPY_FILES 规则已安装它） |
+| `build-support/public/overlay/device/roc/rgsp/ueventd.rgsp.rc` | `/dev/cedar_dev 0660 mediacodec mediacodec` |
+| `build-support/public/overlay/device/roc/rgsp/sepolicy/media_codec_cedar.te` | 允许读 cedarc.conf |
+
+manifest 纪律：以上 3 个 overlay 文件需经 `tools/public_build/manifest_tool.py set`
+逐项入库（唯一合法写入口）；内容门禁 `verify_image_content.py` 应新增
+「media_codecs.xml 含 OMX.allwinner.video.decoder.avc」+「ueventd 含 cedar_dev」断言；
+之后走 `release.sh --doctor` → 全量管线。
+
+## 6. 已知限制与下一波次
+
+- 本轮只验 H.264 解码；HEVC/VP9/编码路径按 cupid 23 条声明清单逐波扩展。
+- `libawmpeg4base.so` 插件初始化警告（Invalid plugin）不影响 avc 路径。
+- 本机调试态：设备 vendor/etc/media_codecs.xml 为探针版（带 rank 属性），
+  正式版无该属性；probe APK 已装（user 0，卸载即可清理）。
+- 软解回退保持可用：OMX.google.h264.decoder 与 c2.android.avc.decoder 未被禁用。
