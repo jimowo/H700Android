@@ -4,7 +4,7 @@
 
 [English](README.en.md) · [当前状态](docs/CURRENT_STATUS.md) · [下载与校验](docs/PUBLIC_DOWNLOADS.md) · [构建指南](docs/PUBLIC_BUILD.md)
 
-**当前正式版 0.0.4 · 2026-11-22**。一张系统卡支持十二款 H700 掌机。首次开机默认进入 35XX H 组，音量键切换五组面板，十字键只在当前组内选机型。保存后，下次按电源直接进入 Android。
+**当前正式版 0.0.4 · 2026-11-22**。社区增强版 **v0.0.4-patch4 · 2026-12-02**（[Releases](https://github.com/leisurehuang/H700Android/releases)：VPU 三格式硬解接线 + 蓝牙/WiFi/Recovery/自启全链路修复）。一张系统卡支持十二款 H700 掌机。首次开机默认进入 35XX H 组，音量键切换五组面板，十字键只在当前组内选机型。保存后，下次按电源直接进入 Android。
 
 [各机型首次开机按键表](docs/H700_BOOT_GUIDE_0.0.4_zh-CN.md) · [0.0.4 发行说明](docs/ROC_OS_0.0.4_20261122.md) · [网盘与 SHA-256](docs/PUBLIC_DOWNLOADS.md)
 
@@ -32,16 +32,21 @@
 
 ## 社区实测：Rosetta 构建验证与实机能力增量（2026-11-25 起）
 
-2026-11-25 至 11-28，社区构建者在 **Apple M4 + OrbStack Rosetta x86_64 容器**（Ubuntu 24.04）上完成了公开构建流程的首次端到端实测，并在 **RG35XX Plus 实机**上做出一系列增量修复：
+2026-11-25 至 12-02，社区构建者在 **Apple M4 + OrbStack Rosetta x86_64 容器**（Ubuntu 24.04）上完成了公开构建流程的首次端到端实测，并在 **RG35XX Plus 实机**上做出一系列增量修复，形成社区发布线 patch1→patch4（蓝牙 / WiFi / Recovery / 自启 / VPU 硬解 / 一键发布管线，每个声明修复均经镜像内容门禁与实机验证）：
 
 - 全量构建成功（eng 图 80,351 步，-j8，约 12–20 小时），产物已在实机启动运行（`eng.root.20261125.194637`，自签 dev-keys）。
 - 实机发现一项**公开流程关键缺陷**：0.0.1 引导资产的 `env` 不含 0.0.3+ 的 `roc_N_xxx` 面板 fdt 注入机制，产物在 RG35XX Plus 上必然黑屏；修复已固化为 `pack.py` 的 `ROC_USE_004_BOOT` 开关（以 0.0.4 官方引导区前 212 MiB 覆盖自编镜像头部）。
 - 共记录 **16 项公开指南未覆盖的环境差异与修复**（符号链接实体化、longan 并排放置、toybox/nsjail/cgroup 自检、dex2oatd Rosetta 溢出、manifest 三层锁同步、FAT 卷挂载写干扰等）。
+- 一键发布管线 `tools/release/release_rg35xxplus.sh`（doctor 预检 → 构建 → 回执 → **内容门禁** → 打包 → zip → collect → upload）：门禁从镜像内容级强制校验每个声明的修复（当前 17 项断言），"构建成功 ≠ 修复在镜像里"两次事故的教训已固化。
 
 ### 实机能力增量（相对官方 0.0.4）
 
 | 能力 | 状态 | 摘要 |
 | --- | --- | --- |
+| **MediaCodec 硬解接线（H.264 / HEVC / VP9）** | ✅ 实测 | 普通 App 经 Android MediaCodec API 直接走 Allwinner VPU 硬解（`OMX.allwinner.*`），软解组件保留自动回退。真根因：上游 androidq_64 预编译库中三个"64 位"库实为 32 位 ELF；另修 `/dev/cedar_dev` 权限（0600→0660 mediacodec）。实机三格式各 121 帧连续解码 61.9–64.8 fps 零崩溃，AT4K 设备信息页自探 H.264✓/H.265✓。发布于 v0.0.4-patch4 |
+| **WiFi 混合网络直连（WPA2/WPA3）** | ✅ 实测 | supplicant 关 SAE 编译（kati 全局泄漏修复）+ framework 解析 beacon 不对外声明 SAE，混合 AP 按 WPA2 直连（5200MHz 实测 434Mbps）；附带开关回弹根治、探测源替换、法规域固化。发布于 patch2/3 |
+| **导航服务自启 + B 键返回** | ✅ 实测 | RGSPNavigation 随镜像自启：Menu 短按=桌面、长按=快捷设置、Select 长按 2 秒=鼠标模式、应用内 B=返回。2026-12-01 修复自启守卫 APK 路径错误，全新刷卡三证据验证（长按 Menu/B 返回/Menu=桌面全过） |
+| **免卡刷升级包** | ✅ 两轮实测 | TF2 放 `roc-update.zip` → L1+R1 recovery → 流式校验通过才写分区，只写 system/vendor，**用户数据全保留**。自 v0.0.4-patch4 起升级包同时携带 vendor 分区（VPU 修复可免重刷获得）。基于移植 recovery 的 [Install update](docs/RG35XXPLUS_RECOVERY_20261129.md) |
 | IPTV/直播硬解播放（CedarX 直连通道） | ✅ 实测 | xplayerdemo 播 UDP 组播流：VPU 624MHz、H.264 连续解码零崩溃。注意内嵌 2017 年 OpenSSL 仅支持 TLS 1.0/1.1，IPTV 源需 http/udp 形态 |
 | 蓝牙（RTL8821CS） | ✅ 实测 | uart1 H5 全栈：固件下载 132 块/1.15s、HCI 序列全绿、Adapter 稳定 ON、重启持久。真根因是 vendor lib 从不断言 RTS（芯片 CTS 接在 uart1 RTS 上被禁止发送），共 10 项用户态修复，零内核改动 |
 | Recovery（按住 L1+R1 开机进入） | ✅ | TF1 备份/恢复/刷卡/USB 存储/升级安装。注入点已移至 TF1 检测之后（2026-12-01 修复启动时序阻塞，实机回归：正常开机与 recovery 进入均通过）。基于 [gtr85566-coder/rocosrg35xxhrecovery](https://github.com/gtr85566-coder/rocosrg35xxhrecovery) 移植，感谢原作者的 recovery 实现；移植实录见 docs/RG35XXPLUS_RECOVERY_20261129.md |
@@ -49,7 +54,7 @@
 | 单 HOME 精简 | ✅ | 移除 RGSPLauncher 与 Launcher3QuickStep（约 8.7M），镜像仅 AT4K 一个桌面 |
 | 卡刷包可复现 | ✅ | 同环境两次 pack 逐字节一致（仅 ext4 固有时间戳差异）；`ROC_USE_004_BOOT` + `E2FSPROGS_FAKE_TIME` 固化 |
 
-仍在开发清单上：**VPU 系统级硬解接线**（CedarX 直连已可用，但 MediaCodec/Codec2 框架选择路径未注册 allwinner 组件，普通 App 仍走软解，预估周级）与 **OTG 主机模式**（内核/DTB 层，公开构建不覆盖）。
+仍在开发清单上：**纯 WPA3-SAE**（v5.12 驱动已编译，阻塞于 4.9 内核 nl80211 缺 external-auth API）与 **OTG 主机模式**（内核/DTB 层，公开构建不覆盖）。编码路径与长尾格式（mjpeg/mpeg4/vc1/wmv 等）未接线，按 cupid 声明清单逐波扩展。
 
 完整实录（逐项修复、制品清单与哈希、实测性能、CedarX/VPU 分层侦察与蓝牙排障全记录）见 [Rosetta 构建实录](docs/ROSETTA_BUILD_20261125.md)。
 

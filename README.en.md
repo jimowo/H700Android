@@ -29,6 +29,10 @@ A real production build of the framework, ART for both ABIs and dependent preopt
 - [Third-party sources and licenses](docs/THIRD_PARTY_INPUTS.md)
 - [Version history](docs/HISTORY.md) and [tool index](tools/README.md)
 
+A community build line (patch1–patch4, November 2026) adds, on top of 0.0.4: **MediaCodec hardware decoding for H.264/HEVC/VP9** via the Allwinner VPU (root cause fixed: three upstream "64-bit" CedarX prebuilts were actually 32-bit ELFs), Bluetooth (RTL8821CS), WPA2/WPA3 mixed-network direct connect, L1+R1 recovery with a data-preserving TF2 update package, navigation-service autostart and a single HOME. Every claimed fix is enforced by an image content gate (17 assertions) and was verified on an RG35XX Plus. See the [Releases](https://github.com/leisurehuang/H700Android/releases) (latest: v0.0.4-patch4) and the [engineering log](docs/ROSETTA_BUILD_20261125.md).
+
+Still open: pure WPA3-SAE (driver v5.12 built; blocked on the 4.9 kernel missing nl80211 external-auth) and OTG host mode (kernel/DTB).
+
 Builders use their own signing keys. Official private keys, device identities and raw runtime logs are not published. The repository contains no game ROMs or commercial game resources; third-party components retain their own licenses.
 
 ## Feedback
