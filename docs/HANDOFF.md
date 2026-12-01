@@ -1,0 +1,88 @@
+# HANDOFF · 交接文档（给下一个开发智能体）
+
+> 最后更新 2026-12-01。前序智能体完成了 patch1–patch3 全链路
+> （BT/WiFi/Recovery/自启/一键发布）。本文档是唯一的完整交接入口，
+> 配合 `docs/SETUP-dev.md`（环境地图）、`docs/WORKSPACE_RECOVERY.md`
+> （灾备）、`docs/ROSETTA_BUILD_20261125.md`（全部排障实录）使用。
+
+## 0. 开工前必读的三条铁律
+
+1. **Mac 仓库是唯一真源**：`~/Documents/35xx-plus/H700Android`（origin =
+   fork `leisurehuang/H700Android`）。容器内 `/work/H700Android` 只是镜像，
+   发布前同步到同 HEAD。构建树 `/work/android` 的受管文件由
+   `source-manifest.json` 逐文件哈希锁定（1782 项）。
+2. **manifest 只经 `tools/public_build/manifest_tool.py set` 修改**
+   （固定序列化契约；手改 json 会产生键序/缩进万行伪 diff 并分裂两份副本）。
+3. **发布只走一键管线**：`/Volumes/MORE/roc-build/release.sh`
+   （canonical: `tools/release/release_rg35xxplus.sh`）。先 `--doctor` 后
+   全跑；上传需显式 `--upload`。内容门禁（11 项断言）在 pack 内强制执行，
+   严禁 `ROC_SKIP_CONTENT_GATE=1` 出正式包。
+
+## 1. 环境拓扑与复活
+
+| 资产 | 位置 |
+| --- | --- |
+| 构建容器 | OrbStack 容器 `roc-build`（x86_64 Rosetta），bind: `/mac`=Documents、`/more`=MORE |
+| /work | **loop 挂载**的 `/Volumes/MORE/roc-build/roc-build.ext4.img`（200G ext4）——不是 docker mount！ |
+| 设备 | RG35XX Plus（serial 6c00107165434742192），adb 无线/USB 均可，eng 变体可 adb root/remount |
+
+复活顺序（Mac 重启/换盘后）：插外置盘 → `open -a OrbStack` →
+`docker start roc-build` → `bash /Volumes/MORE/roc-build/start.sh`
+（loop 挂载 + swapon，**跳过这步 /work 就是空的**）→ `release.sh --doctor`。
+
+拔盘前：杀构建进程 → `docker stop roc-build` → 退出 OrbStack（否则 dissent
+eject）→ 才能弹盘。
+
+## 2. 构建与发布的实操坑（全部实测踩过）
+
+- **lunch 需要** `export ROC_RELEASE_KEYS_DIR=/work/keys`（必须用这个直值，
+  不能用 `.private-signing` 符号链接路径——否则 env 不匹配触发全量重编）
+- **镜像聚合阶段需要** `LD_LIBRARY_PATH=/work/android-out/host-compat/lib:...`
+  （NOTICE 工具等 host prebuilt 依赖）
+- 增量构建命令：`cd /work/android && source build/envsetup.sh && lunch
+  roc_os_release_candidate-eng && make systemimage -j8`（OUT_DIR=/work/android-out）
+- 构建被杀后 ninja 可能假报 "no work to do"：删
+  `$OUT/target/product/*/obj/PACKAGING/systemimage_intermediates` + staging
+  旧副本再跑；真正的兜底是内容门禁
+- `pkill -f soong` 会自杀（自匹配）；用 `pgrep -f '[s]oong_ui|[c]kati'` 方括号技巧
+- docker exec 写文件用 `docker exec -i roc-build sh -c 'cat > 路径' < 本地文件`
+  （`docker cp` 对部分路径失效；`<<heredoc` 会被外层 shell 吃掉 `$()`）
+- 大量读 /work 时 docker exec 会超时（Rosetta 慢），加大 timeout
+- exFAT 外置盘会不断生成 `._*`/`.DS_Store` 幽灵——随见随删，已进 .gitignore
+- 升级包 zip 结构：`META/MANIFEST`（format=1 + 双 sparse sha256）+ sparse
+  system/vendor；recovery 端流式校验后才写分区
+
+## 3. 发布资产与历史
+
+- 当前 release：fork 仓库 `v0.0.4-patch3`（12-01 修复版：recovery boot +
+  自启修复 system + 未动 vendor）。卡刷包 `b869355a…`、升级包 `3d6b22a3…`、
+  boot-fixed.img `c239f4e6…`。哈希纪律：notes 必须回填，旧哈希资产下架。
+- 事故史（防重蹈）：①patch3 首发 stale system.img → 内容门禁诞生；
+  ②recovery 注入卡 logo（init 注入点在 TF1 检测前）→ 注入点后移
+  （`inject_init.py`）；③导航服务自启从未真正工作（APK 路径守卫错）
+  →"文件在镜像里 ≠ 文件能工作"，门禁第二课。全细节见
+  `docs/ROSETTA_BUILD_20261125.md` 与 `docs/RG35XXPLUS_RECOVERY_20261129.md`。
+
+## 4. 待办清单（按建议优先级）
+
+| 任务 | 素材/位置 | 技术上下文 |
+| --- | --- | --- |
+| **用户验证新升级包/卡刷包**（全新刷机自启生效） | release v0.0.4-patch3 资产 | 需真机全新刷卡；当前设备已手动修好（验证脚本逻辑已过） |
+| **双击 Menu 后台管理器** | `~/Documents/35xx-plus/taskmanager-holdout/`（TaskManager.java + 实验版 NavigationService.java） | 卡片弹出后按键不进 TaskManager 的焦点根因未定位；代码未入库；onKeyEvent 分发在 NavigationService 顶部 |
+| **VPU 系统级硬解接线** | `/Volumes/MORE/roc-build/sync-out/`（CedarX demo 源码） | CedarX 直连已可用（xplayerdemo 实测 624MHz 零崩溃）；MediaCodec/Codec2 未注册 allwinner 组件，普通 App 走软解；预估周级 |
+| **纯 WPA3-SAE** | `~/Documents/35xx-plus/rtl8821cs-v512/`（v5.12 驱动已编译） | 阻塞点：kernel 4.9 的 nl80211 无 external-auth API；当前 supplicant 关 SAE 编译（kati 泄漏已修，见实录） |
+| **OTG 主机模式** | 需 longan 内核路线（`/work/longan` 2.4G） | 内核/DTB 层，公开管线不覆盖 |
+
+## 5. 设备与账号
+
+- 设备当前系统 = 12-01 修复版 system（自启脚本为手动直推版）+ 修复版
+  boot（含 recovery）。userdata 有导航服务启用设置 + 默认桌面 AT4K。
+- GitHub：gh 已登录 `leisurehuang`（fork 的 push 权限走 Mac 的 ssh key）。
+  官方上游 `LPF970915/H700Android`（只读参考，勿推）。
+- 私钥：容器 `/work/keys`（dev-keys 自签，勿入库勿外传）。
+
+## 6. 已知限制（对用户的话术）
+
+纯 WPA3 不可用（驱动 v5.5.1 限制）；VPU 系统级硬解未接线（CedarX 直连
+可用）；OTG 未解；热重启后 SDIO 可能需物理关机复位；eng 变体含 adb root
+不建议安全敏感环境。
