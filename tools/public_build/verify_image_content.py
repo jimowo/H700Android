@@ -104,6 +104,26 @@ def main() -> int:
     else:
         check('vendor: wpa_supplicant present', False)
 
+    # --- vendor: VPU hardware decoder declarations + ABI-correct plugins ---
+    codecs = tmp / 'media_codecs.xml'
+    if debugfs_dump(venraw, '/etc/media_codecs.xml', codecs):
+        ctxt = codecs.read_text(errors='replace')
+        for comp in ('OMX.allwinner.video.decoder.avc',
+                     'OMX.allwinner.video.decoder.hevc',
+                     'OMX.allwinner.video.decoder.vp9'):
+            check(f'vendor: media_codecs.xml declares {comp}', comp in ctxt)
+    else:
+        check('vendor: media_codecs.xml present', False)
+    # The upstream androidq_64 prebuilt shipped three 32-bit ELFs under a
+    # 64-bit path; verify the packaged vendor/lib64 copies are aarch64.
+    for lib in ('libawh265soft.so', 'libawvp9soft.so', 'libawwmv12soft.so'):
+        out = tmp / lib
+        if debugfs_dump(venraw, f'/lib64/{lib}', out):
+            check(f'vendor: {lib} is 64-bit ELF',
+                  out.read_bytes()[:5] == b'\x7fELF\x02')
+        else:
+            check(f'vendor: {lib} present', False)
+
     # --- vendor: BT stack + 004 boot chain essentials ---
     for inner in ('/lib64/libbt-vendor.so', '/bin/hw/android.hardware.bluetooth@1.0-service',
                   '/etc/bluetooth/rtkbt.conf', '/etc/init/roc-bt.rc'):

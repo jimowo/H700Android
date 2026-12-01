@@ -33,6 +33,12 @@ C_GZ004=/more/roc-build/ROC_OS_ARM64_ver0.0.4.img.gz
 C_BOOTFIXED=/work/boot-fixed.img
 C_LOGS=/work/release-logs
 C_OUT=/work/$(basename "$OUT_DIR")-pack   # container-side pack output (derived)
+# VPU ABI fix: three upstream "_64" prebuilt libs are actually 32-bit ELF.
+# Correct copies + idempotent apply.sh live on the external disk (not Git).
+C_ABI_FIX=/more/roc-build/binary-fixes/20261201-cedarx-abi
+C_ABI_EXPECT='a6c8a24162e083966a3597b84354667afd604af8a910f23f0f076b3cea992cdf  libawh265soft.so
+197ddc262a81d6bf64aeb42c998ebff32a90319fa916b1e4131002aae5308a68  libawvp9soft.so
+8bc0ad4d1344ddd1afc6e1369576c60d16beb5c99f50f286f47e51331f642c46  libawwmv12soft.so'
 
 UPLOAD=0; SKIP_BUILD=0; FRESH_IMAGE=0; DOCTOR_ONLY=0
 while [ $# -gt 0 ]; do case "$1" in
@@ -78,6 +84,12 @@ DEXEC "test -f $C_INPUTS/prefix.raw && test -f $C_INPUTS/backup_gpt.raw" \
 DEXEC "test -f $C_BOOTFIXED" || die "missing boot image: $C_BOOTFIXED (boot-fixed injection)"
 DEXEC "test -e $C_ANDROID/device/roc/roc_os_release_candidate/.private-signing" \
   || die "missing private signing symlink"
+# VPU ABI fix inputs must be present and byte-exact before the build phase.
+DEXEC "test -x $C_ABI_FIX/apply.sh" \
+  || die "missing VPU ABI fix apply.sh: $C_ABI_FIX"
+if ! DEXEC "cd $C_ABI_FIX && printf '%s\n' '$C_ABI_EXPECT' | sha256sum -c --status"; then
+  die "VPU ABI fix binaries hash mismatch in $C_ABI_FIX"
+fi
 
 # manifest drift + binding (single source of truth for source identity)
 DEXEC "python3 $C_REPO/tools/public_build/manifest_tool.py check --manifest $C_REPO/build-support/public/source-manifest.json --tree $C_ANDROID" \
@@ -104,6 +116,20 @@ echo "doctor OK"
 if [ "$SKIP_BUILD" = 1 ]; then
   say "build: SKIPPED"
 else
+  say "build: vendor ABI fix (CedarX HEVC/VP9)"
+  DEXEC "$C_ABI_FIX/apply.sh > $C_LOGS-abi-fix.log 2>&1" \
+    || die "VPU ABI fix apply failed - see container $C_LOGS-abi-fix.log"
+  DEXEC "cd $C_ANDROID && export OUT_DIR=/work/android-out ROC_RELEASE_KEYS_DIR=/work/keys \
+    LD_LIBRARY_PATH=/work/android-out/host-compat/lib:/work/android-out/host-compat/lib32:/work/android-out/host-compat/lib64 && \
+    source build/envsetup.sh >/dev/null 2>&1 && lunch roc_os_release_candidate-eng >/dev/null 2>&1 && \
+    m libawh265soft.vendor libawvp9soft.vendor libawwmv12soft.vendor -j8 \
+      >> $C_LOGS-abi-fix.log 2>&1; echo EXIT=\$? >> $C_LOGS-abi-fix.log; tail -3 $C_LOGS-abi-fix.log" \
+    && DEXEC "grep -q 'EXIT=0' $C_LOGS-abi-fix.log" \
+    || die "vendor ABI module rebuild failed - see container $C_LOGS-abi-fix.log"
+  DEXEC "file -b $C_PRODUCT/vendor/lib64/libawh265soft.so | grep -q '^ELF 64-bit LSB'" \
+    || die "ABI fix did not produce 64-bit vendor library"
+  echo "vendor ABI fix OK"
+
   say "build: incremental systemimage"
   [ "$FRESH_IMAGE" = 1 ] && DEXEC "rm -rf $C_PRODUCT/obj/PACKAGING/systemimage_intermediates $C_PRODUCT/system.img"
   DEXEC "cd $C_ANDROID && export OUT_DIR=/work/android-out ROC_RELEASE_KEYS_DIR=/work/keys \
