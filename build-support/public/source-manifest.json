@@ -506,8 +506,8 @@
     },
     {
       "path": "device/roc/rgsp/configs/media_codecs.xml",
-      "bytes": 251,
-      "sha256": "152e5797f0b9a27101faf43614b438f6b75022e9c24423e333582dccbbaed3b4",
+      "bytes": 2186,
+      "sha256": "84ff78778abd017e494f00191c5fbecf013a0297516f634f3ef9afa883f8952b",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -1143,8 +1143,8 @@
     },
     {
       "path": "device/roc/rgsp/ueventd.rgsp.rc",
-      "bytes": 604,
-      "sha256": "c59ed9aaf33e260bb61bf003c8f0526df255a87adb16d7300964432d021ab6f9",
+      "bytes": 728,
+      "sha256": "a3f1e965297f71c222e7e760418d88c9f8d6c481c8d1e87a2a3a8fd8f9dd47c8",
       "mode": 511,
       "input": {
         "kind": "repository",

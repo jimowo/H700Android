@@ -135,10 +135,12 @@ else
   DEXEC "cd $C_ANDROID && export OUT_DIR=/work/android-out ROC_RELEASE_KEYS_DIR=/work/keys \
     LD_LIBRARY_PATH=/work/android-out/host-compat/lib:/work/android-out/host-compat/lib32:/work/android-out/host-compat/lib64 && \
     source build/envsetup.sh >/dev/null 2>&1 && lunch roc_os_release_candidate-eng >/dev/null 2>&1 && \
-    make systemimage -j8 > $C_LOGS-build.log 2>&1; echo EXIT=\$? >> $C_LOGS-build.log; tail -3 $C_LOGS-build.log" \
+    make systemimage vendorimage -j8 > $C_LOGS-build.log 2>&1; echo EXIT=\$? >> $C_LOGS-build.log; tail -3 $C_LOGS-build.log" \
     && DEXEC "grep -q 'EXIT=0' $C_LOGS-build.log" \
     || die "build failed - see container $C_LOGS-build.log"
   DEXEC "test -f $C_PRODUCT/system.img" || die "system.img not produced"
+  DEXEC "test $C_PRODUCT/vendor.img -nt $C_ABI_FIX/libawh265soft.so" \
+    || die "vendor.img not rebuilt after ABI fix - vendorimage phase missing"
   echo "build OK"
 fi
 
