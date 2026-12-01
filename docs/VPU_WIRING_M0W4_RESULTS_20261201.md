@@ -97,10 +97,36 @@ MediaCodecList 后：
 若后续要强推：路径是替换/补建 libOmxCore 注册项或改走 Codec2 vendor 插件，
 两者均需 vendor 侧工程，不属于本轮配置接线范围。
 
+### 7.1 是芯片不支持吗？——不是（2026-12-01 CedarX 直连补证）
+
+用户提问「是否 H700 芯片不支持」，追加取证结论：**芯片和驱动层支持 HEVC/VP9，
+失败纯粹在 Android 媒体框架/vendor 预编译产物的接线层**。证据：
+
+1. CedarX 插件层实测（demo 启动 logcat）：`libawh265.so`（HEVC 硬件解码器）
+   与 `libawvp9HwAL.so` 均成功 dlopen，`register Vp9Hw decoder success` 正常
+   输出——Allwinner CedarX 栈认识并装配了这两种格式的硬件解码器；
+2. prebuilt 库存在明显 ABI 错位（同一日志）：
+   `dlopen '/vendor/lib64/libawh265soft.so' fail: "... is 32-bit instead of 64-bit"`、
+   `libawvp9soft.so` 同类报错。即 vendor 分区里标称 64 位的软解插件实际是
+   32 位 ELF——这是 vendor 产物拼装问题，与芯片能力无关；
+3. CedarX demo（`vdecoderDemo`）本身因已知 CFI 兼容病
+   （`libMemAdapter.so(__cfi_check_fail)`，ROSETTA §5.5 记录过）无法在此二进制上
+   直接验证 HEVC 出帧，但日志已足以定位「插件在、OMX wrapper 未注册」的分层事实；
+4. 对照：H.264 在同一套库、同一 cedar_dev 权限下全链路通过（5 轮 63–65fps），
+   证明 VPU 硬件、ION、显示链均健康。
+
+**因果链最终表述**：H700 VPU 支持 HEVC/VP9 → vendor CedarX 插件可用 →
+但 vendor 预编译的 `libOmxCore` 运行时未把这两个组件注册进 `IOmx.listNodes()`，
+且部分插件 `.so` 32/64 位架构错放 → Android MediaCodec 框架层看不到它们 →
+软解回退（健康）。修复需要 vendor 侧重编/重打包 `libOmxCore` 与错位插件，
+或改走 Codec2 vendor 插件路线；非配置问题。
+
 ## 6. 已知限制与下一波次（历史记录的部分结论已被 §7 更新）
 
 - 本轮只验 H.264 解码；HEVC/VP9/编码路径按 cupid 23 条声明清单逐波扩展。
 - `libawmpeg4base.so` 插件初始化警告（Invalid plugin）不影响 avc 路径。
-- 本机调试态：设备 vendor/etc/media_codecs.xml 为探针版（带 rank 属性），
-  正式版无该属性；probe APK 已装（user 0，卸载即可清理）。
+- 本机调试态（12-01 会话末已清理）：设备 vendor/etc/media_codecs.xml 已恢复
+  release 版（sha256 `152e5797…`），VpuProbe 已卸载、`/data/local/tmp/vputest/`
+  已删除；`/dev/cedar_dev` 的 0666 权限随重启恢复为 release 默认 0600，
+  正式版由 ueventd overlay 在设备节点创建时落权。
 - 软解回退保持可用：OMX.google.h264.decoder 与 c2.android.avc.decoder 未被禁用。
