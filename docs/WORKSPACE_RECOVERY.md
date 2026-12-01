@@ -50,3 +50,22 @@ python3 tools/public_build/verify_tree.py --source /work/android --fix-modes
 灾备重建的真实代价是 12–20 小时重编（源码本身零损失）。若想省掉：
 定期把 `/work/ccache` 与 `/work/android-out` 打包存外置盘或云盘即可；
 体积大（数十 GiB），按需决定，不强制。
+
+## 一键发布（2026-12-01 起）
+
+日常发布不再手工串联各步骤，统一走：
+
+```
+/Volumes/MORE/roc-build/release.sh              # 全流程：构建→回执→打包→zip→拉回
+/Volumes/MORE/roc-build/release.sh --doctor     # 只跑预检（发布前健康检查）
+/Volumes/MORE/roc-build/release.sh --upload     # 预检→打包→拉回→上传 release
+/Volumes/MORE/roc-build/release.sh --skip-build # 跳过构建（源码未变时）
+```
+
+canonical 实现随仓库：`tools/release/release_rg35xxplus.sh`（Mac 侧驱动容器）+
+`tools/public_build/manifest_tool.py`（manifest 唯一合法写入口）。
+
+预检（doctor）覆盖历史上踩过的全部坑：/work loop 挂载、残留构建进程与
+锁、磁盘余量（稀疏感知）、0.0.4 官方镜像与打包输入存在性、私钥符号链接、
+**manifest↔源码树逐文件漂移**、prepare.json 绑定一致性。任何一项不过即
+拒绝发布——本页其余小节就是这些坑的修复手册。
