@@ -128,6 +128,11 @@ def main() -> int:
     else:
         check('system: webview.apk present', False)
 
+    # --- system: LeanKeyboard IME added alongside LeanbackIME (2026-12-03) ---
+    lk = tmp / 'LeanKeyboard.apk'
+    check('system: LeanKeyboard.apk present',
+          debugfs_dump(sysraw, '/system/app/LeanKeyboard/LeanKeyboard.apk', lk))
+
     # --- vendor: VPU hardware decoder declarations + ABI-correct plugins ---
     codecs = tmp / 'media_codecs.xml'
     if debugfs_dump(venraw, '/etc/media_codecs.xml', codecs):

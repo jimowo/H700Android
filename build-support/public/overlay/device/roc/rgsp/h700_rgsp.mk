@@ -68,7 +68,9 @@ PRODUCT_COPY_FILES += \
 
 # Fetch the pinned AOSP source with tools/prepare_h700_leanback_ime.sh first.
 # Keep LatinIME available for recovery and future touch-capable devices.
-PRODUCT_PACKAGES += LeanbackIME
+# ROC: LeanKeyboard (LiskovSoft TV IME, D-pad friendly) added alongside the
+# built-in LeanbackIME; both installed, user selects in Settings.
+PRODUCT_PACKAGES += LeanbackIME LeanKeyboard
 PRODUCT_PACKAGE_OVERLAYS += device/roc/rgsp/overlay
 
 # Staged from local, hash-verified Fix67 inputs by prepare_rgsp_build_inputs.py.

@@ -616,8 +616,8 @@
     },
     {
       "path": "device/roc/rgsp/h700_rgsp.mk",
-      "bytes": 9616,
-      "sha256": "8ec7bd2ffcd646891488e779bd6097b74b5a7299c2efd7e4a713c8b21fc21726",
+      "bytes": 9771,
+      "sha256": "b3b599556d85b7015b226cde49590bf92a2bf6699f092f949de2566ce324fd9d",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -885,6 +885,26 @@
       "input": {
         "kind": "repository",
         "path": "android/h700-android10/device/roc/rgsp/prebuilt/AT4K/Android.mk"
+      }
+    },
+    {
+      "path": "android/h700-android10/device/roc/rgsp/prebuilt/LeanKeyboard/LeanKeyboard.apk",
+      "bytes": 2753808,
+      "sha256": "5a90529fcae55c664128fb36e752f90e84d158266eced85084594c1d336a1468",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "android/h700-android10/device/roc/rgsp/prebuilt/LeanKeyboard/LeanKeyboard.apk"
+      }
+    },
+    {
+      "path": "device/roc/rgsp/prebuilt/LeanKeyboard/Android.mk",
+      "bytes": 537,
+      "sha256": "329fcbdc21e49b1b45db156813114a5b7bf44507dd5c2fe0f0f9e934a5a81e95",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/device/roc/rgsp/prebuilt/LeanKeyboard/Android.mk"
       }
     },
     {
