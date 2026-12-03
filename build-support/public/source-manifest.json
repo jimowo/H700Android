@@ -888,7 +888,7 @@
       }
     },
     {
-      "path": "android/h700-android10/device/roc/rgsp/prebuilt/LeanKeyboard/LeanKeyboard.apk",
+      "path": "device/roc/rgsp/prebuilt/LeanKeyboard/LeanKeyboard.apk",
       "bytes": 2753808,
       "sha256": "5a90529fcae55c664128fb36e752f90e84d158266eced85084594c1d336a1468",
       "mode": 420,
