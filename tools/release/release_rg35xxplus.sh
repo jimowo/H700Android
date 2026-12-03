@@ -39,6 +39,11 @@ C_ABI_FIX=/more/roc-build/binary-fixes/20261201-cedarx-abi
 C_ABI_EXPECT='a6c8a24162e083966a3597b84354667afd604af8a910f23f0f076b3cea992cdf  libawh265soft.so
 197ddc262a81d6bf64aeb42c998ebff32a90319fa916b1e4131002aae5308a68  libawvp9soft.so
 8bc0ad4d1344ddd1afc6e1369576c60d16beb5c99f50f286f47e51331f642c46  libawwmv12soft.so'
+# WebView: upstream prebuilt is Chromium 74 (2019); apps now require 101+.
+# Cromite SystemWebView 153 keeps the package name, so the build re-signs it
+# with the ROM releasekey and no framework config changes are needed.
+C_WV_FIX=/more/roc-build/binary-fixes/20261203-webview153
+C_WV_SHA=dcb233a86d58ca922f8aa08dd4216c9158450866286d727a1358e502e935baa3
 
 UPLOAD=0; SKIP_BUILD=0; FRESH_IMAGE=0; DOCTOR_ONLY=0
 while [ $# -gt 0 ]; do case "$1" in
@@ -90,6 +95,11 @@ DEXEC "test -x $C_ABI_FIX/apply.sh" \
 if ! DEXEC "cd $C_ABI_FIX && printf '%s\n' '$C_ABI_EXPECT' | sha256sum -c --status"; then
   die "VPU ABI fix binaries hash mismatch in $C_ABI_FIX"
 fi
+DEXEC "test -x $C_WV_FIX/apply.sh" \
+  || die "missing WebView upgrade apply.sh: $C_WV_FIX"
+if ! DEXEC "cd $C_WV_FIX && printf '%s  %s\n' '$C_WV_SHA' webview.apk | sha256sum -c --status"; then
+  die "WebView upgrade apk hash mismatch in $C_WV_FIX"
+fi
 
 # manifest drift + binding (single source of truth for source identity)
 DEXEC "python3 $C_REPO/tools/public_build/manifest_tool.py check --manifest $C_REPO/build-support/public/source-manifest.json --tree $C_ANDROID" \
@@ -130,6 +140,12 @@ else
     || die "ABI fix did not produce 64-bit vendor library"
   echo "vendor ABI fix OK"
 
+  say "build: WebView 153 prebuilt"
+  DEXEC "$C_WV_FIX/apply.sh > $C_LOGS-webview-fix.log 2>&1" \
+    || die "WebView upgrade apply failed - see container $C_LOGS-webview-fix.log"
+  DEXEC "cat $C_LOGS-webview-fix.log"
+  echo "WebView prebuilt OK"
+
   say "build: incremental systemimage"
   [ "$FRESH_IMAGE" = 1 ] && DEXEC "rm -rf $C_PRODUCT/obj/PACKAGING/systemimage_intermediates $C_PRODUCT/system.img"
   DEXEC "cd $C_ANDROID && export OUT_DIR=/work/android-out ROC_RELEASE_KEYS_DIR=/work/keys \
@@ -141,6 +157,9 @@ else
   DEXEC "test -f $C_PRODUCT/system.img" || die "system.img not produced"
   DEXEC "test $C_PRODUCT/vendor.img -nt $C_ABI_FIX/libawh265soft.so" \
     || die "vendor.img not rebuilt after ABI fix - vendorimage phase missing"
+  WV_BUILT=$C_PRODUCT/system/product/app/webview/webview.apk
+  DEXEC "test -f $WV_BUILT && test \$(stat -c %s $WV_BUILT) -gt 250000000" \
+    || die "built webview.apk is not the Cromite 153 prebuilt (stale or undersized)"
   echo "build OK"
 fi
 

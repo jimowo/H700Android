@@ -104,6 +104,30 @@ def main() -> int:
     else:
         check('vendor: wpa_supplicant present', False)
 
+    # --- system: WebView provider upgraded to Cromite 153 (2026-12-03) ---
+    # The upstream prebuilt is Chromium 74 (2019); apps requiring 101+ refuse
+    # to render. Package name stays com.android.webview; the build re-signs
+    # the prebuilt with the ROM releasekey. The APK carries both ABIs so
+    # 32-bit apps can load it too; native libs must stay STORED so they load
+    # directly from the APK.
+    wv = tmp / 'webview.apk'
+    if debugfs_dump(sysraw, '/system/product/app/webview/webview.apk', wv):
+        try:
+            with zipfile.ZipFile(wv) as z:
+                names = z.namelist()
+                for abi in ('arm64-v8a', 'armeabi-v7a'):
+                    lib = f'lib/{abi}/libwebviewchromium.so'
+                    check(f'system: webview.apk has stored {lib}',
+                          lib in names and z.getinfo(lib).compress_type == zipfile.ZIP_STORED)
+                manifest = z.read('AndroidManifest.xml')
+                version = '153.0.8010.37'
+                check('system: webview.apk is Cromite 153',
+                      version.encode() in manifest or version.encode('utf-16-le') in manifest)
+        except (OSError, KeyError, zipfile.BadZipFile) as error:
+            check('system: webview.apk is a readable zip', False, str(error))
+    else:
+        check('system: webview.apk present', False)
+
     # --- vendor: VPU hardware decoder declarations + ABI-correct plugins ---
     codecs = tmp / 'media_codecs.xml'
     if debugfs_dump(venraw, '/etc/media_codecs.xml', codecs):
