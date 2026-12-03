@@ -32,7 +32,6 @@ C_INPUTS=/work/image-inputs
 C_GZ004=/more/roc-build/ROC_OS_ARM64_ver0.0.4.img.gz
 C_BOOTFIXED=/work/boot-fixed.img
 C_LOGS=/work/release-logs
-C_OUT=/work/$(basename "$OUT_DIR")-pack   # container-side pack output (derived)
 # VPU ABI fix: three upstream "_64" prebuilt libs are actually 32-bit ELF.
 # Correct copies + idempotent apply.sh live on the external disk (not Git).
 C_ABI_FIX=/more/roc-build/binary-fixes/20261201-cedarx-abi
@@ -57,6 +56,8 @@ while [ $# -gt 0 ]; do case "$1" in
     --repo) GH_REPO=$2; shift;;
     *) echo "unknown arg: $1" >&2; exit 2;;
 esac; shift; done
+
+C_OUT=/work/$(basename "$OUT_DIR")-pack   # container-side pack output (derived; must be set after --out-dir parsing)
 
 say() { printf '\n=== %s\n' "$*"; }
 die() { printf 'FATAL: %s\n' "$*" >&2; exit 1; }
@@ -199,7 +200,7 @@ docker exec "$CONTAINER" cat "$C_OUT/$GZ_NAME" > "$OUT_DIR/$GZ_NAME"
 docker exec "$CONTAINER" cat /work/roc-update.zip > "$OUT_DIR/roc-update.zip"
 cp "$OUT_DIR/raw-hashes.txt" "$OUT_DIR/sha256-$(date +%Y%m%d).txt"
 # verify pulled bytes match container-side hashes
-( cd "$OUT_DIR" && sha256sum -c <( awk '{print $1"  "$2}' raw-hashes.txt | sed "s#  .*/#  #; s#$GZ_NAME#$GZ_NAME#" ) >/dev/null 2>&1 ) \
+( cd "$OUT_DIR" && sha256sum -c <( awk '$2 !~ /boot-fixed/ {print $1"  "$2}' raw-hashes.txt | sed "s#  .*/#  #" ) >/dev/null 2>&1 ) \
   || { ( cd "$OUT_DIR" && sha256sum "$GZ_NAME" roc-update.zip ); die "pulled artifact hash mismatch"; }
 echo "collect OK -> $OUT_DIR"
 

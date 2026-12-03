@@ -4,7 +4,7 @@
 
 [English](README.en.md) · [当前状态](docs/CURRENT_STATUS.md) · [下载与校验](docs/PUBLIC_DOWNLOADS.md) · [构建指南](docs/PUBLIC_BUILD.md)
 
-**当前正式版 0.0.4 · 2026-11-22**。社区增强版 **v0.0.4-patch4 · 2026-12-02**（[Releases](https://github.com/leisurehuang/H700Android/releases)：VPU 三格式硬解接线 + 蓝牙/WiFi/Recovery/自启全链路修复）。一张系统卡支持十二款 H700 掌机。首次开机默认进入 35XX H 组，音量键切换五组面板，十字键只在当前组内选机型。保存后，下次按电源直接进入 Android。
+**当前正式版 0.0.4 · 2026-11-22**。社区增强版 **v0.0.4-patch5 · 2026-12-03**（[Releases](https://github.com/leisurehuang/H700Android/releases)：VPU 三格式硬解接线 + WebView 153 + LeanKeyboard 输入法 + 蓝牙/WiFi/Recovery/自启全链路修复）。一张系统卡支持十二款 H700 掌机。首次开机默认进入 35XX H 组，音量键切换五组面板，十字键只在当前组内选机型。保存后，下次按电源直接进入 Android。
 
 [各机型首次开机按键表](docs/H700_BOOT_GUIDE_0.0.4_zh-CN.md) · [0.0.4 发行说明](docs/ROC_OS_0.0.4_20261122.md) · [网盘与 SHA-256](docs/PUBLIC_DOWNLOADS.md)
 
@@ -46,6 +46,7 @@
 | **MediaCodec 硬解接线（H.264 / HEVC / VP9）** | ✅ 实测 | 普通 App 经 Android MediaCodec API 直接走 Allwinner VPU 硬解（`OMX.allwinner.*`），软解组件保留自动回退。真根因：上游 androidq_64 预编译库中三个"64 位"库实为 32 位 ELF；另修 `/dev/cedar_dev` 权限（0600→0660 mediacodec）。实机三格式各 121 帧连续解码 61.9–64.8 fps 零崩溃，AT4K 设备信息页自探 H.264✓/H.265✓。发布于 v0.0.4-patch4 |
 | **WiFi 混合网络直连（WPA2/WPA3）** | ✅ 实测 | supplicant 关 SAE 编译（kati 全局泄漏修复）+ framework 解析 beacon 不对外声明 SAE，混合 AP 按 WPA2 直连（5200MHz 实测 434Mbps）；附带开关回弹根治、探测源替换、法规域固化。发布于 patch2/3 |
 | **导航服务自启 + B 键返回** | ✅ 实测 | RGSPNavigation 随镜像自启：Menu 短按=桌面、长按=快捷设置、Select 长按 2 秒=鼠标模式、应用内 B=返回。2026-12-01 修复自启守卫 APK 路径错误，全新刷卡三证据验证（长按 Menu/B 返回/Menu=桌面全过） |
+| **WebView 153 + LeanKeyboard 预装** | ✅ 实测 | Chromium 74→153（Cromite SystemWebView，ROM releasekey 重签，双 ABI），WebView 101+ 要求的 App 恢复可用；预装 LeanKeyboard TV 输入法（D-pad 友好，与内置拼音 IME 并存）。发布于 v0.0.4-patch5 |
 | **免卡刷升级包** | ✅ 两轮实测 | TF2 放 `roc-update.zip` → L1+R1 recovery → 流式校验通过才写分区，只写 system/vendor，**用户数据全保留**。自 v0.0.4-patch4 起升级包同时携带 vendor 分区（VPU 修复可免重刷获得）。基于移植 recovery 的 [Install update](docs/RG35XXPLUS_RECOVERY_20261129.md) |
 | IPTV/直播硬解播放（CedarX 直连通道） | ✅ 实测 | xplayerdemo 播 UDP 组播流：VPU 624MHz、H.264 连续解码零崩溃。注意内嵌 2017 年 OpenSSL 仅支持 TLS 1.0/1.1，IPTV 源需 http/udp 形态 |
 | 蓝牙（RTL8821CS） | ✅ 实测 | uart1 H5 全栈：固件下载 132 块/1.15s、HCI 序列全绿、Adapter 稳定 ON、重启持久。真根因是 vendor lib 从不断言 RTS（芯片 CTS 接在 uart1 RTS 上被禁止发送），共 10 项用户态修复，零内核改动 |
