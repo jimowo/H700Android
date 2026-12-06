@@ -65,3 +65,4 @@ __pycache__/
 # Public builds keep signing identities and private preparation backups local.
 .private-signing
 .roc-public/
+.DS_Store

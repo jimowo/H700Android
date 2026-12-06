@@ -25,7 +25,6 @@ roc_removed_destinations := \
     system/etc/init/h700-preinstall.rc system/bin/h700-preinstall.sh \
     system/etc/init/preinstall.rc system/bin/preinstall \
     system/etc/init/rgsp-firstboot.rc system/bin/rgsp-firstboot.sh \
-    system/etc/init/rgsp-navigation-defaults.rc system/bin/rgsp-navigation-defaults.sh \
     system/etc/init/rgsp-roms-handoff.rc system/bin/rgsp-roms-handoff.sh \
     system/etc/init/h700-usb-configfs.rc vendor/etc/fstab.sun50iw9p1 \
     fstab.sun50iw9p1 \
@@ -39,6 +38,8 @@ roc_source64_copy_files := \
     hardware/aw/gpu/mali-bifrost/mali-g31/arm/lib/libGLES_mali.so:vendor/lib/egl/libGLES_mali.so \
     hardware/aw/gpu/mali-bifrost/mali-g31/arm64/lib64/libGLES_mali.so:vendor/lib64/egl/libGLES_mali.so \
     device/roc/roc_os_source64/Wifi/roc-wifi-events.rc:system/etc/init/roc-wifi-events.rc \
+    device/roc/roc_os_source64/configs/roc-default-home.rc:system/etc/init/roc-default-home.rc \
+    device/roc/roc_os_source64/configs/roc-default-home.sh:system/bin/roc-default-home.sh \
     device/roc/roc_os_source64/configs/fstab.sun50iw9p1:vendor/etc/fstab.sun50iw9p1 \
     device/roc/roc_os_source64/configs/h700-usb-configfs.rc:system/etc/init/h700-usb-configfs.rc
 PRODUCT_COPY_FILES := $(roc_source64_copy_files) $(filter-out $(foreach d,$(roc_removed_destinations),%:$(d)),$(PRODUCT_COPY_FILES))

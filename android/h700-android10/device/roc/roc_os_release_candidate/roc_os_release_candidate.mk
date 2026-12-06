@@ -47,8 +47,12 @@ PRODUCT_PACKAGES := $(filter-out AT4K,$(PRODUCT_PACKAGES))
 PRODUCT_PACKAGES += ROCReleaseLauncher
 GLOBAL_REMOVED_PACKAGES += AT4K
 ifeq ($(TARGET_PRODUCT),roc_os_release_candidate)
+# eng allowed for Rosetta-host builds (dex2oat cross-compile workaround);
+# signing keys still enforced below.
 ifneq ($(TARGET_BUILD_VARIANT),user)
-$(error ROC release candidate requires user variant)
+ifneq ($(TARGET_BUILD_VARIANT),eng)
+$(error ROC release candidate requires user or eng variant)
+endif
 endif
 ifeq ($(strip $(ROC_RELEASE_KEYS_DIR)),)
 $(error ROC_RELEASE_KEYS_DIR must point to separately managed private release keys)

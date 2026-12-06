@@ -11,7 +11,7 @@ marker=$state/complete-v1
 [ ! -f "$marker" ] || { echo 'NAVIGATION=already-provisioned'; exit 0; }
 component=com.roc.rgsp.navtrial/.NavigationService
 apk=$(pm path com.roc.rgsp.navtrial | sed -n 's/^package://p' | head -n 1)
-case "$apk" in /system/app/RGSPNavigation/*) ;; *) exit 1 ;; esac
+case "$apk" in /system/app/RGSPNavigation/*|/system/app/ROCNavigation/*) ;; *) exit 1 ;; esac
 [ -f "$apk" ]
 umask 077
 mkdir -p "$state"

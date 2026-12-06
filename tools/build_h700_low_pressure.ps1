@@ -8,6 +8,7 @@ param(
     [string]$BaseImage,
     [string]$MagiskApk,
     [string]$PatchedBoot,
+    [string]$Patch5Image,
     [string]$OutputDirectory,
     [string]$WorkRoot = '/tmp'
 )
@@ -27,7 +28,11 @@ if ($Targets -contains 'H700Magisk31Card') {
     $systemd += '--expand-environment=no'
     $buildArgs = @('H700Magisk31Card', '--base-image', $BaseImage, '--magisk-apk', $MagiskApk,
                    '--patched-boot', $PatchedBoot, '--output', $OutputDirectory, '--work-root', $WorkRoot)
-} elseif ($PSBoundParameters.Keys -match '^(BaseImage|MagiskApk|PatchedBoot|OutputDirectory|WorkRoot)$') {
+    if ($Patch5Image) {
+        if ($Patch5Image -notlike '/*') { throw 'Patch5Image requires an absolute WSL path' }
+        $buildArgs += @('--patch5-image', $Patch5Image)
+    }
+} elseif ($PSBoundParameters.Keys -match '^(BaseImage|MagiskApk|PatchedBoot|Patch5Image|OutputDirectory|WorkRoot)$') {
     throw 'Magisk packaging paths are valid only with H700Magisk31Card'
 } elseif ($SourceRoot -notmatch '^/home/lpf/[a-zA-Z0-9/_-]+$') { throw 'Unexpected Android source path' }
 $os = Get-CimInstance Win32_OperatingSystem

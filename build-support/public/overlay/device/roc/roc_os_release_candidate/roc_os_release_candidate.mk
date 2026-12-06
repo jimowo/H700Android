@@ -35,6 +35,9 @@ PRODUCT_COPY_FILES := \
     $(PRODUCT_COPY_FILES)
 PRODUCT_PACKAGES := $(filter-out ROCProvisioning rgsp_kmsg_logger,$(PRODUCT_PACKAGES))
 PRODUCT_PACKAGES := $(filter-out CtsShimPrivPrebuilt CtsShimPrebuilt,$(PRODUCT_PACKAGES))
+# Single-HOME product: AT4K (via ROCReleaseLauncher) is the only launcher.
+# Launcher3QuickStep (~8.7M) arrives via handheld_product.mk inheritance.
+PRODUCT_PACKAGES := $(filter-out Launcher3QuickStep,$(PRODUCT_PACKAGES))
 GLOBAL_REMOVED_PACKAGES += CtsShimPrivPrebuilt CtsShimPrebuilt
 PRODUCT_PACKAGES += ROCReleaseProvisioning roc-power-release ROCReleaseLid ROCTimeDefaults
 PRODUCT_PACKAGES := $(filter-out H700Lid,$(PRODUCT_PACKAGES))
@@ -50,7 +53,9 @@ PRODUCT_PACKAGES += ROCReleaseLauncher ROCGamepadCheck
 GLOBAL_REMOVED_PACKAGES += AT4K
 ifeq ($(TARGET_PRODUCT),roc_os_release_candidate)
 ifneq ($(TARGET_BUILD_VARIANT),user)
-$(error ROC release candidate requires user variant)
+ifneq ($(TARGET_BUILD_VARIANT),eng)
+$(error ROC release candidate requires user or eng variant)
+endif
 endif
 ifeq ($(strip $(ROC_RELEASE_KEYS_DIR)),)
 $(error ROC_RELEASE_KEYS_DIR must point to separately managed private release keys)

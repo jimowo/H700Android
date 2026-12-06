@@ -1,0 +1,14 @@
+/dev/binder            0666   root       root
+/dev/hwbinder          0666   root       root
+/dev/vndbinder         0666   root       root
+/dev/ion               0666   system     graphics
+/dev/mali0             0666   system     graphics
+/dev/g2d               0660   system     graphics
+/dev/disp              0660   system     graphics
+/dev/graphics/fb0      0660   system     graphics
+/dev/input/event*     0660   root       input
+/dev/snd/controlC*    0660   system     audio
+/dev/snd/pcmC*        0660   system     audio
+firmware_directories /vendor/firmware/ /vendor/etc/firmware/ /firmware/image/
+# VPU: let the mediacodec HAL (uid 1046) open the CedarX VPU device.
+/dev/cedar_dev          0660   mediacodec   mediacodec

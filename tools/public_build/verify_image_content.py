@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Verify that built partition images actually contain the declared fixes.
+
+The build receipt only says the build succeeded; it says nothing about
+whether a stale intermediate (e.g. a system.img produced before the last
+source fix) was packaged. This checks the *content* of system.raw /
+vendor.raw against a list of required artifacts, so a packaging run cannot
+ship an image that silently lacks a fix.
+
+Usage (inside the build container, after pack.py produced *.raw):
+    python3 verify_image_content.py <pack-out-dir> <product-out-dir>
+
+Exit 0 only if every check passes. Checks live in CHECKS below; add a
+check whenever a release claims a specific fix.
+"""
+import hashlib
+import json
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+
+def debugfs_dump(raw: Path, inner: str, out: Path) -> bool:
+    r = subprocess.run(['debugfs', '-R', f'dump {inner} {out}', str(raw)],
+                       capture_output=True, text=True)
+    return r.returncode == 0 and out.exists() and out.stat().st_size > 0
+
+
+def jar_dex_has(jar: Path, needle: str) -> bool:
+    try:
+        with zipfile.ZipFile(jar) as z:
+            dex = b''.join(z.read(n) for n in z.namelist() if n.endswith('.dex'))
+    except (zipfile.BadZipFile, KeyError):
+        return False
+    return needle.encode() in dex
+
+
+def main() -> int:
+    if len(sys.argv) != 3:
+        print(__doc__)
+        return 2
+    pack = Path(sys.argv[1])
+    product = Path(sys.argv[2])
+    sysraw, venraw = pack / 'system.raw', pack / 'vendor.raw'
+    for r in (sysraw, venraw):
+        if not r.exists():
+            print(f'MISSING {r}')
+            return 1
+
+    tmp = Path('/tmp/verify-image-content')
+    tmp.mkdir(exist_ok=True)
+    results = []
+
+    def check(name, ok, detail=''):
+        results.append((name, bool(ok)))
+        print(f'[{"PASS" if ok else "FAIL"}] {name}' + (f'  ({detail})' if detail else ''))
+
+    # --- system: WiFi framework SAE filter (commit f3a39df) ---
+    j = tmp / 'wifi-service.rocsource.jar'
+    if debugfs_dump(sysraw, '/system/framework/wifi-service.rocsource.jar', j):
+        check('system: wifi-service.rocsource.jar has SAE filter',
+              jar_dex_has(j, 'hiding the SAE AKM'), f'{j.stat().st_size} bytes')
+    else:
+        check('system: wifi-service.rocsource.jar present', False)
+
+    # --- system: navigation autostart (commit c0a88ed) ---
+    for inner in ('/system/bin/rgsp-navigation-defaults.sh',
+                  '/system/etc/init/rgsp-navigation-defaults.rc'):
+        check(f'system: {inner} present',
+              debugfs_dump(sysraw, inner, tmp / Path(inner).name))
+    nav = tmp / 'rgsp-navigation-defaults.sh'
+    if debugfs_dump(sysraw, '/system/bin/rgsp-navigation-defaults.sh', nav):
+        ntxt = nav.read_text(errors='replace')
+        # 2026-12-01 fix: the APK-path guard must accept the path the APK
+        # actually installs to (system/app/ROCNavigation); the original
+        # guard only matched system/app/RGSPNavigation and exited 1 on
+        # every boot, so the accessibility service was never auto-enabled.
+        check('system: nav defaults guard accepts installed APK path',
+              '/system/app/ROCNavigation/' in ntxt)
+
+    # --- system: default-home provisioning + portal/country settings ---
+    sh = tmp / 'roc-default-home.sh'
+    if debugfs_dump(sysraw, '/system/bin/roc-default-home.sh', sh):
+        txt = sh.read_text(errors='replace')
+        check('system: roc-default-home.sh uses corrected probe domain',
+              'connect.rom.miui.com' in txt and 'conn.miui.com' not in txt)
+    else:
+        check('system: roc-default-home.sh present', False)
+
+    # --- system: single-HOME (Launcher3QuickStep removed) ---
+    r = subprocess.run(['debugfs', '-R', 'ls /system/product/priv-app', str(sysraw)],
+                       capture_output=True, text=True)
+    check('system: Launcher3QuickStep absent', 'Launcher3QuickStep' not in r.stdout)
+
+    # --- vendor: supplicant built without SAE (commit 86828b6) ---
+    supp = tmp / 'wpa_supplicant'
+    if debugfs_dump(venraw, '/bin/hw/wpa_supplicant', supp):
+        b = supp.read_bytes()
+        # SAE-capable builds carry the WPA3 key management selector strings.
+        check('vendor: wpa_supplicant has no SAE key-mgmt strings',
+              b'SAE' not in b[:200] and b'\x00\x0f\xac\x08' not in b,
+              f'{len(b)} bytes')
+    else:
+        check('vendor: wpa_supplicant present', False)
+
+    # --- system: WebView provider upgraded to Cromite 153 (2026-12-03) ---
+    # The upstream prebuilt is Chromium 74 (2019); apps requiring 101+ refuse
+    # to render. Package name stays com.android.webview; the build re-signs
+    # the prebuilt with the ROM releasekey. The APK carries both ABIs so
+    # 32-bit apps can load it too; native libs must stay STORED so they load
+    # directly from the APK.
+    wv = tmp / 'webview.apk'
+    if debugfs_dump(sysraw, '/system/product/app/webview/webview.apk', wv):
+        try:
+            with zipfile.ZipFile(wv) as z:
+                names = z.namelist()
+                for abi in ('arm64-v8a', 'armeabi-v7a'):
+                    lib = f'lib/{abi}/libwebviewchromium.so'
+                    check(f'system: webview.apk has stored {lib}',
+                          lib in names and z.getinfo(lib).compress_type == zipfile.ZIP_STORED)
+                manifest = z.read('AndroidManifest.xml')
+                version = '153.0.8010.37'
+                check('system: webview.apk is Cromite 153',
+                      version.encode() in manifest or version.encode('utf-16-le') in manifest)
+        except (OSError, KeyError, zipfile.BadZipFile) as error:
+            check('system: webview.apk is a readable zip', False, str(error))
+    else:
+        check('system: webview.apk present', False)
+
+    # --- system: LeanKeyboard IME added alongside LeanbackIME (2026-12-03) ---
+    lk = tmp / 'LeanKeyboard.apk'
+    check('system: LeanKeyboard.apk present',
+          debugfs_dump(sysraw, '/system/app/LeanKeyboard/LeanKeyboard.apk', lk))
+
+    # --- vendor: VPU hardware decoder declarations + ABI-correct plugins ---
+    codecs = tmp / 'media_codecs.xml'
+    if debugfs_dump(venraw, '/etc/media_codecs.xml', codecs):
+        ctxt = codecs.read_text(errors='replace')
+        for comp in ('OMX.allwinner.video.decoder.avc',
+                     'OMX.allwinner.video.decoder.hevc',
+                     'OMX.allwinner.video.decoder.vp9'):
+            check(f'vendor: media_codecs.xml declares {comp}', comp in ctxt)
+    else:
+        check('vendor: media_codecs.xml present', False)
+    # The upstream androidq_64 prebuilt shipped three 32-bit ELFs under a
+    # 64-bit path; verify the packaged vendor/lib64 copies are aarch64.
+    for lib in ('libawh265soft.so', 'libawvp9soft.so', 'libawwmv12soft.so'):
+        out = tmp / lib
+        if debugfs_dump(venraw, f'/lib64/{lib}', out):
+            check(f'vendor: {lib} is 64-bit ELF',
+                  out.read_bytes()[:5] == b'\x7fELF\x02')
+        else:
+            check(f'vendor: {lib} present', False)
+
+    # --- vendor: BT stack + 004 boot chain essentials ---
+    for inner in ('/lib64/libbt-vendor.so', '/bin/hw/android.hardware.bluetooth@1.0-service',
+                  '/etc/bluetooth/rtkbt.conf', '/etc/init/roc-bt.rc'):
+        check(f'vendor: {inner} present', debugfs_dump(venraw, inner, tmp / Path(inner).name))
+
+    bad = [n for n, ok in results if not ok]
+    print(f'\n{len(results) - len(bad)}/{len(results)} checks passed')
+    if bad:
+        print('FAILED:', *bad, sep='\n  ')
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

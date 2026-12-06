@@ -1,0 +1,44 @@
+cc_binary {
+    name: "xplayerdemo",
+    defaults: ["libcdx_config_defaults"],
+
+    srcs: [
+        "xplayerdemo.c",
+        "layerControl_de.c",
+        "soundControl_null.c",
+        "subtitleControl_null.c",
+        "CdxIon.c",
+        "deinterlace_null.c",
+    ],
+
+    include_dirs: [
+        "frameworks/av/media/libcedarx/",
+        "frameworks/av/media/libcedarc/include",
+        "frameworks/av/media/libcedarc/vdecoder/include",
+        "frameworks/av/media/libcedarx/libcore/base/",
+        "frameworks/av/media/libcedarx/libcore/parser/include",
+        "frameworks/av/media/libcedarx/libcore/stream/include",
+        "frameworks/av/media/libcedarx/libcore/playback/include",
+        "frameworks/av/media/libcedarx/libcore/base/include/",
+        "frameworks/av/media/libcedarx/libcore/common/iniparser/",
+        "frameworks/av/media/libcedarx/xplayer/include",
+        "frameworks/av/media/libcedarx/external/include/adecoder/",
+        "frameworks/av/media/libcedarx/external/include/",
+    ],
+
+    shared_libs: [
+        "libcutils",
+        "libutils",
+        "libvdecoder",
+        "libcdc_base",
+        "libcdx_base",
+        "libcdx_stream",
+        "libcdx_parser",
+        "libVE",
+        "libMemAdapter",
+        "libcdx_common",
+        "libxplayer",
+        "liblog",
+        "libcrypto",
+    ],
+}

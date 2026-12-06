@@ -166,6 +166,9 @@ def metadata(image, name):
     mode = re.search(r'Type: (\w+)\s+Mode:\s+([0-7]+)', output)
     owner = re.search(r'User:\s+(\d+)\s+Group:\s+(\d+)', output)
     label = re.search(r'security.selinux.*?= "([^"\\]+)', output)
+    if not label and "security.selinux (" in output:
+        value = debugfs(image, f"ea_get -V {name} security.selinux").rstrip("\x00\n")
+        label = re.fullmatch(r"(u:object_r:[a-zA-Z0-9_]+:s0)", value)
     if not (mode and owner and label):
         raise ValueError('Incomplete ext4 metadata: ' + name)
     return {'kind': mode[1], 'mode': mode[2], 'uid': int(owner[1]), 'gid': int(owner[2]), 'selinux': label[1]}

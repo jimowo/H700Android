@@ -32,6 +32,12 @@ PRODUCT_COPY_FILES += \
 
 PRODUCT_PACKAGES += rgsp_kmsg_logger RGSPLauncher AT4K RGSPNavigation
 
+# CedarX IPTV hardware-decode player (xplayerdemo + xplayer stack)
+PRODUCT_PACKAGES += xplayerdemo libxplayer libcdx_playback libcdx_common libcdx_base
+
+# VPU bring-up experiment: CFI-consistent decoder test binary
+PRODUCT_PACKAGES += vdecoderDemo
+
 # Explicit guarded Wi-Fi debugging, started from UART only.
 PRODUCT_COPY_FILES += \
     device/roc/rgsp/rgsp-wifi-adb-session.sh:$(TARGET_COPY_OUT_SYSTEM)/bin/rgsp-wifi-adb-session.sh

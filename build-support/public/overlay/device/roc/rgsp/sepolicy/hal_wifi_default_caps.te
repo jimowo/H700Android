@@ -1,0 +1,6 @@
+# ROC: wpa_supplicant (hal_wifi_default) drops privileges to the wifi user at
+# startup (setuid/setgid). The stock policy lacks these capabilities, and
+# without them the supplicant stays root and silently skips its ISupplicant
+# HIDL registration, which makes the framework's wifi enable fail after ~3s
+# ("Failed to connect to supplicant" -> ClientMode failed).
+allow hal_wifi_default self:capability { setuid setgid };

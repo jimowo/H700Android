@@ -86,9 +86,9 @@
     },
     {
       "path": "device/roc/rgsp/BoardConfig.mk",
-      "bytes": 1424,
-      "sha256": "fa07dacff460f017afef0771204ffd815f3ad8025abfce7ebc4026aef4b732cd",
-      "mode": 511,
+      "bytes": 1793,
+      "sha256": "b77d2acbf2bdd4efa0178926439a62714414d38b580607a87417e014b6bcfdda",
+      "mode": 493,
       "input": {
         "kind": "repository",
         "path": "android/h700-android10/device/roc/rgsp/BoardConfig.mk"
@@ -506,8 +506,8 @@
     },
     {
       "path": "device/roc/rgsp/configs/media_codecs.xml",
-      "bytes": 251,
-      "sha256": "152e5797f0b9a27101faf43614b438f6b75022e9c24423e333582dccbbaed3b4",
+      "bytes": 2186,
+      "sha256": "84ff78778abd017e494f00191c5fbecf013a0297516f634f3ef9afa883f8952b",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -616,8 +616,8 @@
     },
     {
       "path": "device/roc/rgsp/h700_rgsp.mk",
-      "bytes": 9985,
-      "sha256": "24b9b02dead1ee55681e3aa672cbef0e5ce53e6ba516ea5bd6c54a336d7a3979",
+      "bytes": 9771,
+      "sha256": "b3b599556d85b7015b226cde49590bf92a2bf6699f092f949de2566ce324fd9d",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -727,12 +727,12 @@
     },
     {
       "path": "device/roc/rgsp/manifest.xml",
-      "bytes": 2006,
-      "sha256": "221457958fa98a4c01c9a877225802e5166837beecc6bbf295f25649e8f05ff2",
-      "mode": 511,
+      "bytes": 2334,
+      "sha256": "1e54f380cdf5611d208b0535a800b9d84b0a958a1625c846ffb57a870ff52d46",
+      "mode": 420,
       "input": {
         "kind": "repository",
-        "path": "android/h700-android10/device/roc/rgsp/manifest.xml"
+        "path": "build-support/public/overlay/device/roc/rgsp/manifest.xml"
       }
     },
     {
@@ -888,6 +888,26 @@
       }
     },
     {
+      "path": "device/roc/rgsp/prebuilt/LeanKeyboard/LeanKeyboard.apk",
+      "bytes": 2753808,
+      "sha256": "5a90529fcae55c664128fb36e752f90e84d158266eced85084594c1d336a1468",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "android/h700-android10/device/roc/rgsp/prebuilt/LeanKeyboard/LeanKeyboard.apk"
+      }
+    },
+    {
+      "path": "device/roc/rgsp/prebuilt/LeanKeyboard/Android.mk",
+      "bytes": 537,
+      "sha256": "329fcbdc21e49b1b45db156813114a5b7bf44507dd5c2fe0f0f9e934a5a81e95",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/device/roc/rgsp/prebuilt/LeanKeyboard/Android.mk"
+      }
+    },
+    {
       "path": "device/roc/rgsp/prebuilts/local/mali_kbase.ko",
       "bytes": 17590792,
       "sha256": "987e2feb5621f455c139c9e93c0c2a972f6eee0478b755b2cdfecfeb249970a9",
@@ -1023,8 +1043,8 @@
     },
     {
       "path": "device/roc/rgsp/rgsp-navigation-defaults.sh",
-      "bytes": 1844,
-      "sha256": "a440bec9e2f03a9c6ccd710a0c873f50335210df2f5e512214c1908553c6541d",
+      "bytes": 1872,
+      "sha256": "afa01ae65b0a0aa5c69f6e9f5baff4185c194d8cf5b35b75ef43b3f07806da05",
       "mode": 493,
       "input": {
         "kind": "repository",
@@ -1143,8 +1163,8 @@
     },
     {
       "path": "device/roc/rgsp/ueventd.rgsp.rc",
-      "bytes": 604,
-      "sha256": "c59ed9aaf33e260bb61bf003c8f0526df255a87adb16d7300964432d021ab6f9",
+      "bytes": 728,
+      "sha256": "a3f1e965297f71c222e7e760418d88c9f8d6c481c8d1e87a2a3a8fd8f9dd47c8",
       "mode": 511,
       "input": {
         "kind": "repository",
@@ -2196,8 +2216,8 @@
     },
     {
       "path": "device/roc/roc_os_release_candidate/roc_os_release_candidate.mk",
-      "bytes": 5912,
-      "sha256": "3819eb6688987995c0ed3caf2a3b1645a2bdff331f0dff2ddf738d48d9c4f26f",
+      "bytes": 6183,
+      "sha256": "30c7c90578a2935783c7d0ca3c5c921a31c4394c190ebeaa39a586e387f833b2",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -14656,12 +14676,12 @@
     },
     {
       "path": "device/roc/roc_os_source64/roc_os_source64.mk",
-      "bytes": 2910,
-      "sha256": "2a12e80435a580ffa9b6e40e41af8801e44fb9f10c61a18c5aa4615d65031d0f",
+      "bytes": 3010,
+      "sha256": "f2ca2ab5169aae5b3e065b8d7cf47629468b7e57491ea517fb2f75b22403c390",
       "mode": 420,
       "input": {
         "kind": "repository",
-        "path": "android/h700-android10/device/roc/roc_os_source64/roc_os_source64.mk"
+        "path": "build-support/public/overlay/device/roc/roc_os_source64/roc_os_source64.mk"
       }
     },
     {
@@ -17673,6 +17693,166 @@
         "kind": "repository",
         "path": "android/h700-android10/snapshots/v5i-native35-20261028/system/vold/model/PublicVolume.cpp"
       }
+    },
+    {
+      "path": "device/roc/rgsp/sepolicy/hal_bluetooth_default_bt.te",
+      "bytes": 372,
+      "sha256": "d40a65f24743467a7899c392bb4f0c320ceeeb4c9e1597a6fafb3b62d0525ec2",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/device/roc/rgsp/sepolicy/hal_bluetooth_default_bt.te"
+      }
+    },
+    {
+      "path": "device/roc/rgsp/roc-bt.rc",
+      "bytes": 313,
+      "sha256": "8472dc4c2cf0b62db0950543b3e1f49e17e1301ac3f1e0c5f2e440d94af6c139",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/device/roc/rgsp/roc-bt.rc"
+      }
+    },
+    {
+      "path": "packages/apps/Bluetooth/Android.mk",
+      "bytes": 3191,
+      "sha256": "ac78a0dd7ff5de117307e02fdddea0ed4c176f55f7af47ea0bfe1f129869417d",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/packages/apps/Bluetooth/Android.mk"
+      }
+    },
+    {
+      "path": "frameworks/base/data/etc/privapp-permissions-platform.xml",
+      "bytes": 21193,
+      "sha256": "f9d88b99416b8e0996e95c93ec5f9dc41ede97687583229e7a10d263d52141ad",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/frameworks/base/data/etc/privapp-permissions-platform.xml"
+      }
+    },
+    {
+      "path": "hardware/realtek/bluetooth/libbt-vendor/src/userial_vendor.c",
+      "bytes": 87323,
+      "sha256": "8f21949379b34aee4353715a41a16674ffa994ad4f3b2fc381bdf991786a3d84",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/hardware/realtek/bluetooth/libbt-vendor/src/userial_vendor.c"
+      }
+    },
+    {
+      "path": "device/roc/roc_os_source64/configs/bluetooth/bdroid_buildcfg.h",
+      "bytes": 144,
+      "sha256": "59d21dd57ec4aad56d433632a218f2626e9961427fcdcf1d61a43a8e982efe7e",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/device/roc/roc_os_source64/configs/bluetooth/bdroid_buildcfg.h"
+      }
+    },
+    {
+      "path": "hardware/interfaces/bluetooth/1.0/default/android.hardware.bluetooth@1.0-service.rc",
+      "bytes": 296,
+      "sha256": "0314ab9f731a4cd299d4782c5ad9c1507c2d3a4cb7750b976bfdc08f60d0e9e5",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/hardware/interfaces/bluetooth/1.0/default/android.hardware.bluetooth@1.0-service.rc"
+      }
+    },
+    {
+      "path": "device/roc/roc_os_source64/configs/roc-default-home.rc",
+      "bytes": 588,
+      "sha256": "6ef62bd28c06aca5efb0bc68d928b6bdf559366bb12b578c3de2c3bb912441ac",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/device/roc/roc_os_source64/configs/roc-default-home.rc"
+      }
+    },
+    {
+      "path": "device/roc/roc_os_source64/configs/roc-default-home.sh",
+      "bytes": 1513,
+      "sha256": "33177d9181c859ca0afda897fba6a9e30721bcc745c3d25f84a09245ceeaff93",
+      "mode": 493,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/device/roc/roc_os_source64/configs/roc-default-home.sh"
+      }
+    },
+    {
+      "path": "device/roc/roc_os_source64/configs/bluetooth/rtkbt.conf",
+      "bytes": 857,
+      "sha256": "413ffe746a7be6dd7d02694b69cbf610902015bc14fb5d03f7203d6522d20571",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/device/roc/roc_os_source64/configs/bluetooth/rtkbt.conf"
+      }
+    },
+    {
+      "path": "build/make/target/product/handheld_product.mk",
+      "bytes": 1635,
+      "sha256": "4ebc3d2c73cb2dc2a77831b0c16a045d4b89aa91498e4c0efddacf10c5bbf7ef",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/build/make/target/product/handheld_product.mk"
+      }
+    },
+    {
+      "path": "hardware/realtek/wlan/config/wpa_supplicant_overlay.conf",
+      "bytes": 31,
+      "sha256": "8aeafc6db92ba44cd80d357a0272d5a142a81ce5a0e22eb574d7092d95e60b32",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/hardware/realtek/wlan/config/wpa_supplicant_overlay.conf"
+      }
+    },
+    {
+      "path": "external/wpa_supplicant_8/wpa_supplicant/android.config",
+      "bytes": 20354,
+      "sha256": "ec213eee81a702f24acabb9f0fff72fad83804d9268102e9b696b2ba7c5bae43",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/external/wpa_supplicant_8/wpa_supplicant/android.config"
+      }
+    },
+    {
+      "path": "device/roc/rgsp/sepolicy/hal_wifi_default_caps.te",
+      "bytes": 422,
+      "sha256": "829f2c6a0c2163cccea9d2133fbd8c56d9055eb29c77ea840eb66f450b93f9e0",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/device/roc/rgsp/sepolicy/hal_wifi_default_caps.te"
+      }
+    },
+    {
+      "path": "external/wpa_supplicant_8/wpa_supplicant/Android.mk",
+      "bytes": 38904,
+      "sha256": "b154ee47bcb036d956128bc82a55e540d3e2ff7b37de91d5e0fa85b35823f6a1",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/external/wpa_supplicant_8/wpa_supplicant/Android.mk"
+      }
+    },
+    {
+      "path": "frameworks/opt/net/wifi/service/java/com/android/server/wifi/util/InformationElementUtil.java",
+      "bytes": 45787,
+      "sha256": "27e104705946e2b35dd253488eafcd32b69fbcebefd03022830700d58f7504e1",
+      "mode": 420,
+      "input": {
+        "kind": "repository",
+        "path": "build-support/public/overlay/frameworks/opt/net/wifi/service/java/com/android/server/wifi/util/InformationElementUtil.java"
+      }
     }
   ],
   "base_checks": {
@@ -17693,10 +17873,10 @@
     "unmodified upstream source bodies"
   ],
   "statistics": {
-    "files": 1766,
-    "new_payload_bytes": 3347366,
+    "files": 1784,
+    "new_payload_bytes": 3576227,
     "input_kinds": {
-      "repository": 633,
+      "repository": 651,
       "image": 8,
       "source": 1125
     }

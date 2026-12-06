@@ -1,6 +1,6 @@
 # 为 ROC OS 0.0.4 封装 Magisk 31.1
 
-本分支以 ROC OS 0.0.4 正式整卡镜像为底包，沿用原版十字键鼠标和面板选择器。封装器适配 H700 的两阶段启动流程，将 Magisk 管理器及 ARM64 库加入 `system`，并保留原包的 `userdata`。
+本分支以 ROC OS 0.0.4 正式整卡镜像为底包，沿用原版十字键鼠标和面板选择器。封装器适配 H700 的两阶段启动流程，将 Magisk 集成到 boot，并把一次性安装脚本与官方 APK 加入初始 userdata。首次开机完成后，脚本通过 Android 包管理器将管理器安装至 /data/app，确认安装成功后自行移除。
 
 ## 准备三个输入文件
 
@@ -42,8 +42,8 @@ PY
   -OutputDirectory /mnt/d/H700/output-magisk31
 ```
 
-选用新的输出目录，并确保其父目录已存在。工作目录位于 WSL 的 ext4 文件系统，可用 `-WorkRoot` 指定。完成后，`card/` 下有整卡 `.img.gz`、`SHA256SUMS` 和校验记录 `result.json`。封装器读回整卡、比较分区与主备 GPT，并核对管理器及其库。
+选用新的输出目录，并确保其父目录已存在。完成后，`card/` 下有整卡 `.img.gz`、`SHA256SUMS` 和校验记录 `result.json`。封装器读回整卡、比较分区与主备 GPT，并核对随附的管理器 APK。
 
 ## 首次使用 root
 
-掌机开机后打开 Magisk，如首页提示完成环境设置，按提示重启。在 **超级用户 → ＋** 勾选需要 root 的应用。要给已授权的 USB 调试电脑使用 root，请勾选 **Shell**（`com.android.shell`），再从电脑执行 `adb shell su -c id`，返回 `uid=0(root)` 即为成功。每张新卡单独保存这些授权。[Magisk 31.1 授权变更](https://github.com/topjohnwu/Magisk/releases/tag/v31.1)
+首次进入 Android 后等待 Magisk 图标出现，然后打开管理器，如首页提示完成环境设置，按提示重启。在 **超级用户 → ＋** 勾选需要 root 的应用。要给已授权的 USB 调试电脑使用 root，请勾选 **Shell**（`com.android.shell`），再从电脑执行 `adb shell su -c id`，返回 `uid=0(root)` 即为成功。每张新卡单独保存这些授权。[Magisk 31.1 授权变更](https://github.com/topjohnwu/Magisk/releases/tag/v31.1)

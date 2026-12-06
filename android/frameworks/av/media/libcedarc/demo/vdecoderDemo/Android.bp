@@ -1,0 +1,22 @@
+cc_binary {
+    name: "vdecoderDemo",
+    proprietary: true,
+    srcs: [
+        "vdecoderDemo.c",
+        "rawStreamParser.c",
+    ],
+    include_dirs: [
+        "frameworks/av/media/libcedarc/include",
+        "frameworks/av/media/libcedarc/base/include",
+        "frameworks/av/media/libcedarc/vdecoder/include",
+    ],
+    shared_libs: [
+        "libvdecoder",
+        "libvideoengine",
+        "libMemAdapter",
+        "libcdc_base",
+        "libcutils",
+        "liblog",
+    ],
+    cflags: ["-Wno-unused-value", "-Wno-format", "-Wno-unused-variable", "-Wno-error=uninitialized"],
+}

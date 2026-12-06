@@ -8,6 +8,7 @@ import json
 import os
 import stat
 import struct
+import subprocess
 import sys
 from common import REPO, copy_sparse, load, regular, require_hash, require_manifest_binding, run, sha, write_json
 sys.path.insert(0, str(REPO / 'tools'))
@@ -97,6 +98,9 @@ def boot_prefix(inputs, system, work):
     return target
 
 
+    # Pin e2fsprogs timestamps (s_mkfs_time/s_lastcheck etc.) so the
+    # created ext4 is byte-reproducible across runs.
+    os.environ["E2FSPROGS_FAKE_TIME"] = os.environ.get("ROC_FAKE_TIME", "1735689600")
 def clean_userdata(path, layout, android_tools=None):
     with path.open('xb') as stream:
         stream.truncate(layout['userdata_bytes'])
@@ -165,6 +169,15 @@ def main(args):
     system = expand(product / 'system.img', output / 'system.raw', spec['ranges']['system']['bytes'])
     vendor = expand(product / 'vendor.img', output / 'vendor.raw', spec['ranges']['vendor']['bytes'])
     check_properties(system, output)
+    # Content gate: the receipt only proves a build succeeded, not that the
+    # images contain the fixes this release claims. A stale system.img (built
+    # before a later source fix) would otherwise be packaged silently.
+    # Skip only with ROC_SKIP_CONTENT_GATE=1, for deliberate experimental packs.
+    if os.environ.get('ROC_SKIP_CONTENT_GATE') != '1':
+        gate = subprocess.run([sys.executable, str(Path(__file__).with_name('verify_image_content.py')),
+                               str(output), str(product)])
+        if gate.returncode != 0:
+            raise ValueError('Image content gate failed (see [FAIL] lines above)')
     prefix = boot_prefix(inputs, system, output)
     userdata = clean_userdata(output / 'userdata.raw', spec['layout'], output)
     raw = output / 'ROC_OS_ARM64_community.img'
@@ -173,6 +186,39 @@ def main(args):
               (spec['layout']['userdata_offset'], userdata),
               (spec['ranges']['backup_gpt']['offset'], inputs / 'backup_gpt.raw')]
     assemble(raw, spec['raw_bytes'], ranges)
+
+    # ROC_USE_004_BOOT: replace the 0.0.1-template boot chain (first
+    # system_offset bytes) with the official 0.0.4 boot chain, which carries
+    # the roc_N_xxx panel fdt mechanism required for RG35XX Plus displays.
+    # Without this the rebuilt image boots to a black panel on that device.
+    if os.environ.get("ROC_USE_004_BOOT") == "1":
+        src004 = os.environ.get("ROC_004_GZ")
+        if not src004:
+            raise ValueError("ROC_USE_004_BOOT=1 requires ROC_004_GZ")
+        n_prefix = spec["ranges"]["system"]["offset"]
+        written = 0
+        with open(raw, "r+b") as out, gzip.open(src004, "rb") as gz:
+            while written < n_prefix:
+                chunk = gz.read(1024 * 1024)
+                if not chunk:
+                    raise ValueError("0.0.4 image shorter than prefix region")
+                take = min(len(chunk), n_prefix - written)
+                out.seek(written)
+                out.write(chunk[:take])
+                written += take
+        print("ROC_USE_004_BOOT: replaced prefix region (%d bytes) with 0.0.4 official boot chain" % written, flush=True)
+    # ROC_BOOT_IMG: replace the boot partition region (spec['boot']) with the
+    # given boot image (e.g. the RG35XX Plus recovery boot), zero-padded to
+    # the partition size. Done before gzip so no second full-image pass.
+    if os.environ.get("ROC_BOOT_IMG"):
+        boot_img = open(os.environ["ROC_BOOT_IMG"], "rb").read()
+        bstart, blen = spec["boot"]["offset"], spec["boot"]["bytes"]
+        if len(boot_img) > blen:
+            raise ValueError("ROC_BOOT_IMG larger than boot partition region")
+        with open(raw, "r+b") as out:
+            out.seek(bstart)
+            out.write(boot_img + b"\x00" * (blen - len(boot_img)))
+        print("ROC_BOOT_IMG: wrote %d bytes at %d (padded to %d)" % (len(boot_img), bstart, blen), flush=True)
     packed = raw.with_suffix('.img.gz')
     with raw.open('rb') as src, packed.open('xb') as dst:
         with gzip.GzipFile(filename='', fileobj=dst, mode='wb', compresslevel=6, mtime=0) as stream:

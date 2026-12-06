@@ -6,13 +6,12 @@ import json
 import os
 from pathlib import Path
 import shutil
-import subprocess
 import tempfile
 
+from h700_firstboot import seed_userdata
 from h700_magisk_boot import APK_SHA256, STOCK_SHA256, make_boot_pair
 from verify_002 import (RANGES, RAW_BYTES, constrained, json_write, regular, require, sha,
                         stream_ranges, verify_gpt)
-from package_h700_v6a import sparse_write
 
 
 BASE_RECEIPT = Path(__file__).resolve().parents[2] / 'docs/baselines/roc-os-004-20261122/verify-result.json'
@@ -21,7 +20,7 @@ BOOT_BYTES = 67108864
 STOCK_NAME = 'boot-stock-0.0.4.img'
 COMPATIBLE_NAME = 'boot-0.0.4-compatible-unrooted.img'
 BOOT_NAME = 'boot-0.0.4-magisk31-v2.img'
-CARD_NAME = 'ROC_OS_ARM64_0.0.4_StockMouse_Magisk31.img.gz'
+CARD_NAME = 'ROC_OS_ARM64_0.0.4_StockMouse_Magisk31_FirstBoot.img.gz'
 CHUNK = 4 * 1024**2
 
 
@@ -69,28 +68,10 @@ def publish_boot(output, boot, compatible, stock, patched_sha):
     return boot_report
 
 
-def extract_base_system(source, path, expected_sha):
-    offset, length = RANGES['system']
-    with gzip.open(source, 'rb') as reader, path.open('xb') as writer:
-        reader.seek(offset)
-        remaining = length
-        while remaining:
-            data = reader.read(min(CHUNK, remaining))
-            require(data, 'Truncated system in base gzip')
-            sparse_write(writer, data)
-            remaining -= len(data)
-        writer.truncate(length)
-    require(path.stat().st_size == length and sha(path) == expected_sha,
-            'Extracted system differs from official 0.0.4')
-
-
-def write_card(image, source, receipt, stock, boot, system):
+def write_card(image, source, receipt, stock, boot, userdata):
     # In this GPT the boot partition occupies the final 64 MiB of the prefix.
     require(RANGES['prefix'] == (0, BOOT_OFFSET + BOOT_BYTES), 'Unexpected prefix extent')
-    system_offset, system_size = RANGES['system']
-    require(system_offset == BOOT_OFFSET + BOOT_BYTES and regular(system).stat().st_size == system_size,
-            'Unexpected system extent')
-    with gzip.open(source, 'rb') as reader, system.open('rb') as replacement, image.open('xb') as target:
+    with gzip.open(source, 'rb') as reader, image.open('xb') as target:
         with gzip.GzipFile(fileobj=target, filename='', mode='wb', mtime=0, compresslevel=1) as writer:
             prefix = reader.read(BOOT_OFFSET)
             require(len(prefix) == BOOT_OFFSET and reader.read(BOOT_BYTES) == stock,
@@ -104,35 +85,31 @@ def write_card(image, source, receipt, stock, boot, system):
             writer.write(prefix)
             writer.write(boot)
             del prefix
-            old_system_hash, new_system_hash = hashlib.sha256(), hashlib.sha256()
-            remaining = system_size
-            while remaining:
-                take = min(CHUNK, remaining)
-                old, new = reader.read(take), replacement.read(take)
-                require(len(old) == len(new) == take, 'Incomplete system partition')
-                old_system_hash.update(old)
-                new_system_hash.update(new)
-                before.update(old)
-                after.update(new)
-                writer.write(new)
-                remaining -= take
-            require(old_system_hash.hexdigest() == receipt['ranges']['system'], 'Wrong source system in base gzip')
-            expected_ranges['system'] = new_system_hash.hexdigest()
-            require(expected_ranges['system'] != receipt['ranges']['system'], 'Manager system partition is unchanged')
-            total = system_offset + system_size
-            while block := reader.read(CHUNK):
-                total += len(block)
-                require(total <= RAW_BYTES, 'Oversized decompressed base')
-                before.update(block)
-                after.update(block)
-                writer.write(block)
+            total = BOOT_OFFSET + BOOT_BYTES
+            data_start, data_size = RANGES['userdata']
+            new_hash = hashlib.sha256()
+            with userdata.open('rb') as replacement:
+                for limit, replace in ((data_start, False), (data_start + data_size, True), (RAW_BYTES, False)):
+                    while total < limit:
+                        old = reader.read(min(CHUNK, limit - total))
+                        require(old, 'Short base card')
+                        new = replacement.read(len(old)) if replace else old
+                        require(len(new) == len(old), 'Short replacement partition')
+                        if replace:
+                            new_hash.update(new)
+                        before.update(old)
+                        after.update(new)
+                        writer.write(new)
+                        total += len(old)
+            expected_ranges['userdata'] = new_hash.hexdigest()
+            require(not reader.read(1), 'Unexpected trailing card data')
             require(total == RAW_BYTES and before.hexdigest() == receipt['raw_sha256'], 'Base raw SHA-256 mismatch')
         target.flush()
         os.fsync(target.fileno())
     return after.hexdigest(), expected_ranges
 
 
-def package(base_image, magisk_apk, patched_boot, output, work_root, boot_only=False):
+def package(base_image, magisk_apk, patched_boot, output, work_root, boot_only=False, patch5_image=None):
     constrained()
     require(boot_only or not os.path.lexists(output / 'card'), 'Completed card directory already exists')
     source = regular(base_image)
@@ -155,25 +132,20 @@ def package(base_image, magisk_apk, patched_boot, output, work_root, boot_only=F
     require(sha(apk_path) == APK_SHA256, 'Expected the official Magisk v31.1 APK')
     apk = apk_path.read_bytes()
     compatible, boot = make_boot_pair(stock, patched, apk)
+    if patch5_image:
+        from h700_patch5_card import build
+        return build(source, receipt, patch5_image, stock, compatible, boot, apk_path, output, work_root)
     boot_report = publish_boot(output, boot, compatible, stock, patched_sha)
     del compatible, patched, apk
     if boot_only:
         return
 
-    from h700_magisk_system import with_manager
-    filesystem = subprocess.check_output(['findmnt', '-n', '-o', 'FSTYPE', '-T', work_root], text=True).strip()
-    require(filesystem == 'ext4', 'Choose an existing WSL ext4 work directory')
-    work = Path(tempfile.mkdtemp(prefix='h700-magisk31-v2-', dir=work_root))
-    print('Preparing system in ' + str(work), flush=True)
-    base_system = work / 'official-0.0.4-system.ext4'
-    extract_base_system(source, base_system, receipt['ranges']['system'])
-    system = work / 'magisk-manager-system.ext4'
-    system_audit = with_manager(base_system, system, apk_path)
-
     stage = Path(tempfile.mkdtemp(prefix='.' + output.name + '-card-', dir=output.parent))
     image = stage / CARD_NAME
     print('Packing card in ' + str(stage), flush=True)
-    expected_sha, expected_ranges = write_card(image, source, receipt, stock, boot, system)
+    with tempfile.TemporaryDirectory(dir=work_root, prefix='roc-firstboot-') as temp:
+        userdata = seed_userdata(source, Path(temp), apk_path, APK_SHA256)
+        expected_sha, expected_ranges = write_card(image, source, receipt, stock, boot, userdata)
     print('Checking the full gzip, partition hashes and both GPTs', flush=True)
     with gzip.open(image, 'rb') as reader:
         actual = stream_ranges(reader)
@@ -193,16 +165,16 @@ def package(base_image, magisk_apk, patched_boot, output, work_root, boot_only=F
         'boot_sha256': boot_report['sha256'], 'magisk_apk_sha256': APK_SHA256,
         'compatible_stock_boot_sha256': boot_report['compatible_stock_boot_sha256'],
         'compatible_stock_boot_sha1': boot_report['compatible_stock_boot_sha1'],
-        'base_system_sha256': receipt['ranges']['system'], 'system_manager_audit': system_audit,
-        'outside_boot_and_system_identical_to_official_004': True, 'full_gzip_readback': True,
+        'base_system_sha256': receipt['ranges']['system'], 'manager_installation': 'first boot via PackageManager',
+        'outside_boot_and_userdata_identical_to_official_004': True, 'full_gzip_readback': True,
         'both_gpt_valid': True, 'hardware_boot_tested': False, 'magisk_daemon_or_su_tested': False,
     })
+    manager = stage / 'Magisk-v31.1.apk'
+    shutil.copyfile(apk_path, manager)
+    require(sha(manager) == APK_SHA256, 'Manager APK copy mismatch')
     stage.rename(output / 'card')
     print('CARD_READY=' + str(output / 'card' / CARD_NAME), flush=True)
     print('CARD_SHA256=' + compressed_sha, flush=True)
-    # Keep failed builds for inspection. Only the fresh scratch tree is discarded on success.
-    require(work.resolve().parent == work_root.resolve(), 'Unexpected scratch path after packaging')
-    shutil.rmtree(work)
 
 
 if __name__ == '__main__':
@@ -213,5 +185,6 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, required=True, help='New output directory or previous boot-only output')
     parser.add_argument('--work-root', type=Path, default=Path('/tmp'), help='Existing Linux ext4 scratch directory')
     parser.add_argument('--boot-only', action='store_true', help='Validate the inputs and only produce the boot images')
+    parser.add_argument('--patch5-image', type=Path)
     args = parser.parse_args()
-    package(args.base_image, args.magisk_apk, args.patched_boot, args.output, args.work_root, args.boot_only)
+    package(args.base_image, args.magisk_apk, args.patched_boot, args.output, args.work_root, args.boot_only, args.patch5_image)

@@ -4,7 +4,7 @@
 
 [中文](README.md) · [Current status](docs/CURRENT_STATUS.md) · [Downloads and hashes](docs/PUBLIC_DOWNLOADS.md) · [Build guide](docs/PUBLIC_BUILD.md)
 
-**Magisk branch.** This variant adds Magisk 31.1 to the 0.0.4 boot image and preinstalls its manager. It uses the stock D-pad mouse. [Build the rooted image (Chinese)](docs/MAGISK_0.0.4.md)
+**Magisk branch.** This variant adds Magisk 31.1 to the 0.0.4 boot image and installs the manager as a user app on first boot. It uses the stock D-pad mouse. [Build the rooted image (Chinese)](docs/MAGISK_0.0.4.md)
 
 **Current release 0.0.4 · November 22, 2026.** One TF1 card image supports twelve H700 models. From a fresh card, press Power and wait for the selector. Each Volume press and release switches panels and restarts the menu. Wait for the menu to start again between presses.
 
@@ -30,6 +30,10 @@ A real production build of the framework, ART for both ABIs and dependent preopt
 - [H616 base source provenance](docs/H616_ANDROID10_PROVENANCE_20260902.md)
 - [Third-party sources and licenses](docs/THIRD_PARTY_INPUTS.md)
 - [Version history](docs/HISTORY.md) and [tool index](tools/README.md)
+
+A community build line (patch1–patch5, Nov–Dec 2026) adds, on top of 0.0.4: **MediaCodec hardware decoding for H.264/HEVC/VP9** via the Allwinner VPU (root cause fixed: three upstream "64-bit" CedarX prebuilts were actually 32-bit ELFs), Bluetooth (RTL8821CS), WPA2/WPA3 mixed-network direct connect, L1+R1 recovery with a data-preserving TF2 update package, navigation-service autostart and a single HOME. Every claimed fix is enforced by an image content gate (17 assertions) and was verified on an RG35XX Plus. It also preinstalls a Chromium-153 WebView (Cromite, re-signed with the ROM key) and the LeanKeyboard D-pad IME. See the [Releases](https://github.com/leisurehuang/H700Android/releases) (latest: v0.0.4-patch5) and the [engineering log](docs/ROSETTA_BUILD_20261125.md).
+
+Still open: pure WPA3-SAE (driver v5.12 built; blocked on the 4.9 kernel missing nl80211 external-auth) and OTG host mode (kernel/DTB).
 
 Builders use their own signing keys. Official private keys, device identities and raw runtime logs are not published. The repository contains no game ROMs or commercial game resources; third-party components retain their own licenses.
 

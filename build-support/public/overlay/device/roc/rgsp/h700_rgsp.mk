@@ -4,7 +4,15 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/generic_no_telephony.mk)
 $(call inherit-product, build/target/product/go_defaults.mk)
 $(call inherit-product-if-exists, device/softwinner/common/common.mk)
 $(call inherit-product, device/roc/h700-common/device.mk)
+# ROC: enable the full BSP bluetooth stack (HAL service + VINTF manifest +
+# init.wireless.bluetooth.rc + bdaddr/uart properties). Must be set before the
+# wireless_config include below, whose get_file_config falls back to this value.
+BOARD_BLUETOOTH_VENDOR := realtek
+
 include device/softwinner/common/config/wireless/wireless_config.mk
+
+# ROC: uart/rfkill ownership safety net for the BT HAL (uid=bluetooth).
+PRODUCT_COPY_FILES += device/roc/rgsp/roc-bt.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/roc-bt.rc
 
 # Allwinner's GPU product_config.mk does not match the mali-bifrost selector
 # in this source release, so install the verified 32-bit G31 EGL blob here.
@@ -30,13 +38,15 @@ PRODUCT_COPY_FILES += \
     device/roc/rgsp/rgsp-input-prepare.sh:$(TARGET_COPY_OUT_VENDOR)/bin/rgsp-input-prepare.sh \
     device/roc/rgsp/rgsp-kmsg-start.sh:$(TARGET_COPY_OUT_VENDOR)/bin/rgsp-kmsg-start.sh
 
-# Optional, per-device RG34XXSP axes; built against the pinned running BSP ABI.
-PRODUCT_COPY_FILES += \
-    device/roc/rgsp/input/prebuilt/h700_stick_axes.ko:$(TARGET_COPY_OUT_VENDOR)/modules/h700_stick_axes.ko \
-    device/roc/rgsp/input/rgsp-stick-axes.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/rgsp-stick-axes.rc \
-    device/roc/rgsp/input/rgsp-stick-axes.sh:$(TARGET_COPY_OUT_VENDOR)/bin/rgsp-stick-axes.sh
+# RGSPLauncher removed: AT4K is the default HOME; launcher3 kept out of the
+# release candidate separately (see roc_os_release_candidate.mk).
+PRODUCT_PACKAGES += rgsp_kmsg_logger AT4K RGSPNavigation
 
-PRODUCT_PACKAGES += rgsp_kmsg_logger RGSPLauncher AT4K RGSPNavigation H700Lid H700Rotation
+# CedarX IPTV hardware-decode player (xplayerdemo + xplayer stack)
+PRODUCT_PACKAGES += xplayerdemo libxplayer libcdx_playback libcdx_common libcdx_base
+
+# VPU bring-up experiment: CFI-consistent decoder test binary
+PRODUCT_PACKAGES += vdecoderDemo
 
 # Explicit guarded Wi-Fi debugging, started from UART only.
 PRODUCT_COPY_FILES += \
@@ -58,7 +68,9 @@ PRODUCT_COPY_FILES += \
 
 # Fetch the pinned AOSP source with tools/prepare_h700_leanback_ime.sh first.
 # Keep LatinIME available for recovery and future touch-capable devices.
-PRODUCT_PACKAGES += LeanbackIME
+# ROC: LeanKeyboard (LiskovSoft TV IME, D-pad friendly) added alongside the
+# built-in LeanbackIME; both installed, user selects in Settings.
+PRODUCT_PACKAGES += LeanbackIME LeanKeyboard
 PRODUCT_PACKAGE_OVERLAYS += device/roc/rgsp/overlay
 
 # Staged from local, hash-verified Fix67 inputs by prepare_rgsp_build_inputs.py.
@@ -153,10 +165,6 @@ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
     ro.config.media_vol_steps=100 \
     config.disable_consumerir=true
 
-# Framework default covers HOME and the inherited native lock wallpaper before
-# the launcher's first resume; AT4K also synchronizes later custom-image changes.
-PRODUCT_SYSTEM_DEFAULT_PROPERTIES += ro.config.wallpaper=/system/media/wallpapers/IMG_3111.jpg
-
 # This handheld has a permanent D-pad and no touchscreen.
 # Remove inherited donor touchscreen features so native toolbars accept D-pad focus.
 PRODUCT_COPY_FILES += \
@@ -167,13 +175,4 @@ PRODUCT_COPY_FILES += \
     device/roc/rgsp/h700-usb-configfs.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/h700-usb-configfs.rc \
     device/roc/rgsp/h700-network-validation-defaults.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/h700-network-validation-defaults.rc \
     device/roc/rgsp/h700-network-validation-defaults.sh:$(TARGET_COPY_OUT_SYSTEM)/bin/h700-network-validation-defaults.sh
-
-# Avoid the legacy Allwinner player/retriever on the explicit RG34XXSP profile.
-PRODUCT_COPY_FILES += \
-    device/roc/rgsp/h700-media-compat.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/h700-media-compat.rc
-
-# Guarded fresh-image installer; local payload is pinned by the release packager.
-PRODUCT_COPY_FILES += \
-    device/roc/rgsp/h700-preinstall.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/h700-preinstall.rc \
-    device/roc/rgsp/h700-preinstall-v6b.sh:$(TARGET_COPY_OUT_SYSTEM)/bin/h700-preinstall.sh
 

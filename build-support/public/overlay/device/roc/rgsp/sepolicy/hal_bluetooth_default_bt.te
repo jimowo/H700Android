@@ -1,0 +1,5 @@
+# ROC: RTL8821CS BT over uart1. The vendor HAL (hal_bluetooth_default) needs:
+# - /dev/ttyS1 (labeled hci_attach_dev in softwinner file_contexts)
+# - rfkill power control (sysfs_bluetooth_writable)
+allow hal_bluetooth_default hci_attach_dev:chr_file { open read write ioctl getattr };
+allow hal_bluetooth_default sysfs_bluetooth_writable:file { open read write getattr };
