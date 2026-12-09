@@ -3,7 +3,7 @@ set -eo pipefail
 source_root=${1:?Use tools/build_h700_low_pressure.ps1 -Execute}
 shift
 test "$#" -gt 0
-if [ "$1" != H700Magisk31Card ]; then
+if [ "$1" != H700Magisk31Card ] && [ "$1" != H700BluetoothTF2 ] && [ "$1" != H700CompleteCard ]; then
     root=$(realpath "$source_root")
     test -f "$root/build/envsetup.sh"
     for target in "$@"; do
@@ -11,7 +11,7 @@ if [ "$1" != H700Magisk31Card ]; then
             echo 'H700NavigationFix must run alone; no other build target is permitted' >&2
             exit 2
         fi
-        case "$target" in systemimage|vendorimage|ramdisk|adbd|vold|services|Settings|SettingsIntelligence|SystemUI|MediaProvider|LatinIME|LeanbackIME|Calendar|DocumentsUI|RGSPLauncher|RGSPNavigation|H700Apps|H700Navigation|H700Input|H700KernelInput|H700Lid|H700Rotation|H700RotationFramework|H700ReleaseImage|H700ReleaseImageMT|H700Arm64Feasibility|H700Arm64Isolated|rgsp_vsync_probe|rgsp_egl_import_probe|hwcomposer.cupid|libsurfaceflinger|PermissionController) ;;
+        case "$target" in H700Patch5UserTF2|H700Patch5User|systemimage|vendorimage|ramdisk|adbd|vold|services|Settings|SettingsIntelligence|SystemUI|MediaProvider|LatinIME|LeanbackIME|Calendar|DocumentsUI|RGSPLauncher|RGSPNavigation|H700Apps|H700Navigation|H700Input|H700KernelInput|H700Lid|H700Rotation|H700RotationFramework|H700ReleaseImage|H700ReleaseImageMT|H700Arm64Feasibility|H700Arm64Isolated|rgsp_vsync_probe|rgsp_egl_import_probe|hwcomposer.cupid|libsurfaceflinger|PermissionController) ;;
             H700DualAbiWindow|H700DualAbiBoot|H700DualAbiImage|H700DualAbiAudit|H700DualAbiBootEntry|H700DualAbiEntryImage|H700DualAbiHandoff|H700DualAbiHandoffImage|H700DualAbiTestNavigation|H700DualAbiTestImage|H700DualAbiTestAudit|H700DualAbiInteraction|H700DualAbiParity|H700DualAbiParityApps|H700DualAbiParityUi|H700DualAbiParityServices|H700DualAbiParityVold|H700DualAbiParityOverlay|H700DualAbiParityLinkage|H700DualAbiParityVoldAudit|H700DualAbiParitySettingsApi|H700DualAbiParityPayload|H700DualAbiParityStage|H700DualAbiParityFinal|H700DualAbiParitySeal|H700DualAbiParityImage) ;;
             H700DualAbiDefaultsStage|H700DualAbiDefaultsImage|H700AyaspaceInspect|H700AyaspaceCompat|H700ReadinessBuild|H700ReadinessStage|H700ReadinessBrandingAudit|H700QsBrightness|H700Source64Prepare|H700Source64Graph|H700Source64Build|H700Source64Audit|H700Source64Card|H700Source64CardAudit|H700ReleasePrep|H700SourceInventory|H700BuildManifest|H700ReleaseKeys|H700UserPrepare|H700UserGraph|H700UserBuild|H700UserSigningProbe|H700FinalizationProbe|H700NavigationFix) ;;
             *) echo "Unsupported target: $target" >&2; exit 2 ;;
@@ -38,6 +38,32 @@ export GOGC=50
 export JAVA_TOOL_OPTIONS='-Xmx2048m'
 export NINJA_ARGS='-j1'
 export MAKEFLAGS='-j1'
+if [ "$1" = H700CompleteCard ]; then
+    shift
+    tools_dir=$(dirname "$(realpath "$0")")
+    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$tools_dir" python3 "$tools_dir/release/h700_patch5_complete_card.py" "$@"
+    echo "LOW_PRESSURE_COMPLETE=$(date -Is)"
+    exit 0
+fi
+if [ "$1" = H700Patch5UserTF2 ]; then
+    tools_dir=$(dirname "$(realpath "$0")")
+    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$tools_dir" python3 "$tools_dir/release/h700_patch5_user_tf2.py" "$source_root" /mnt/d/WSL/H700-images/h700-patch5-user-bt-full-tf2
+    echo "LOW_PRESSURE_COMPLETE=$(date -Is)"
+    exit 0
+fi
+if [ "$1" = H700Patch5User ]; then
+    tools_dir=$(dirname "$(realpath "$0")")
+    bash "$tools_dir/public_build/build.sh" "$source_root" "$(dirname "$source_root")/android-out"
+    echo "LOW_PRESSURE_COMPLETE=$(date -Is)"
+    exit 0
+fi
+if [ "$1" = H700BluetoothTF2 ]; then
+    shift
+    tools_dir=$(dirname "$(realpath "$0")")
+    PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$tools_dir" python3 "$tools_dir/release/h700_bluetooth_tf2.py" "$@"
+    echo "LOW_PRESSURE_COMPLETE=$(date -Is)"
+    exit 0
+fi
 if [ "$1" = H700Magisk31Card ]; then
     shift
     tools_dir=$(dirname "$(realpath "$0")")

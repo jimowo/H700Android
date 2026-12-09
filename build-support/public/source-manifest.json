@@ -86,8 +86,8 @@
     },
     {
       "path": "device/roc/rgsp/BoardConfig.mk",
-      "bytes": 1793,
-      "sha256": "b77d2acbf2bdd4efa0178926439a62714414d38b580607a87417e014b6bcfdda",
+      "bytes": 1834,
+      "sha256": "c545239a0281715813f81c608ad58ba59d2555f94cddbdf12838f3515fce69cb",
       "mode": 493,
       "input": {
         "kind": "repository",
@@ -14666,8 +14666,8 @@
     },
     {
       "path": "device/roc/roc_os_source64/manifest.xml",
-      "bytes": 3011,
-      "sha256": "1c5b1629056b8e9e5bc8c513f5bd111d15861a29e95b56c8a4e7dff974402dd5",
+      "bytes": 3339,
+      "sha256": "78835a7b092b71390a7188df99fa525f4ebb10ee56a4557de480a6cd6e744d29",
       "mode": 420,
       "input": {
         "kind": "repository",
@@ -17874,7 +17874,7 @@
   ],
   "statistics": {
     "files": 1784,
-    "new_payload_bytes": 3576227,
+    "new_payload_bytes": 3576555,
     "input_kinds": {
       "repository": 651,
       "image": 8,

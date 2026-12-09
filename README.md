@@ -1,12 +1,12 @@
 # ROC OS · H700 Android 10
 
-## 正式版 user 底包的 patch5 整合镜像
+## Patch5 user 蓝牙整卡测试版
 
-整卡以 ROC OS 0.0.4 正式镜像为底，保留原版 ROCNavigation 十字键鼠标。首次启动 Android 后，Magisk 31.1 管理器通过包管理器安装到用户 0 的 `/data/app`。
+整卡沿用 ROC OS 0.0.4 的分区布局和出厂 userdata，使用从 patch5 源码重编的 Android 10 ARM64 user 系统。Android 框架与蓝牙服务使用同一平台签名。整卡包含 RTL8821CS 蓝牙组件、原版十字键鼠标、WebView 153 和 Magisk 31.1 首次开机安装脚本。
 
-开机时按住 **L1 + R1** 可请求进入恢复环境。将配套的 **roc-update.zip** 原样放在 TF2 根目录，在恢复菜单选择升级。升级器先核对 TF1 分区名称、大小和升级包摘要，再更新 system 和 vendor，最后读回校验。旧正式卡需要先具备这套恢复环境。整卡提供 boot 和首次开机数据。
+下载 Release 中的 `.img.gz`，解压后将 `.img` 写入备用 TF1。整卡写入会覆盖目标卡。开机按住 L1 + R1 可进入恢复环境。修正版已解决校验 8 GiB system 分区时报 expanded size mismatch 的问题。
 
-下文社区版实机结果来自上游。此整合版的 RG34XX 直板组合键、硬件解码、混合加密 Wi-Fi、导航和首次开机安装均待实机验证。蓝牙待验证，目前缺少与正式版平台签名匹配的 Bluetooth.apk。
+用户已报告克隆卡升级成功。整卡经过完整解压回读，整卡首刷、首次启动和各机型的蓝牙配对表现仍待实机验证。下文社区版实测记录来自上游。
 
 **为 H700 掌机适配的 Android 10，用实体按键操作没有触摸屏的安卓设备。**
 

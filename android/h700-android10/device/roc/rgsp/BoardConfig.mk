@@ -36,7 +36,9 @@ BOARD_SEPOLICY_DIRS += device/roc/rgsp/sepolicy
 # Rosetta build workaround: host dex2oatd crashes casting ARM pointers
 # under x86-on-ARM translation. Disable dexpreopt; the device compiles
 # its own boot image on first boot (slow first boot, builds much faster).
+ifeq ($(TARGET_BUILD_VARIANT),eng)
 WITH_DEXPREOPT := false
+endif
 
 # RTL8821CS BT bring-up: enable Realtek H5 vendor stack
 BOARD_HAVE_BLUETOOTH_RTK := true

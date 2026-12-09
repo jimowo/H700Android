@@ -27,7 +27,7 @@ ROC_RELEASE_KEYS_DIR=$(realpath "$source_root/device/roc/roc_os_release_candidat
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 GOMAXPROCS=1 GOGC=10
 export JAVA_TOOL_OPTIONS=-Xmx2048m NINJA_ARGS=-j1 MAKEFLAGS=-j1
 cd "$source_root"
-source build/envsetup.sh
+source build/envsetup.sh || exit 1
 lunch roc_os_release_candidate-user
 test "$(get_build_var BOARD_PLAT_PRIVATE_SEPOLICY_DIR)" = 'device/softwinner/common/sepolicy/private device/roc/roc_os_release_candidate/sepolicy/private'
 test -z "$(get_build_var PRODUCT_PRIVATE_SEPOLICY_DIRS)$(get_build_var PRODUCT_PUBLIC_SEPOLICY_DIRS)"

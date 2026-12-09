@@ -133,7 +133,14 @@ def package(base_image, magisk_apk, patched_boot, output, work_root, boot_only=F
     apk = apk_path.read_bytes()
     compatible, boot = make_boot_pair(stock, patched, apk)
     if patch5_image:
-        from h700_patch5_card import build
+        from h700_patch5_card import DONOR_SHA, build
+        if boot_only:
+            from h700_patch5_boot import recovery_pair
+            require(sha(regular(patch5_image)) == DONOR_SHA, 'Wrong recovery donor')
+            with gzip.open(patch5_image, 'rb') as reader:
+                reader.seek(BOOT_OFFSET)
+                compatible, boot = recovery_pair(stock, reader.read(BOOT_BYTES), compatible, boot)
+            return publish_boot(output, boot, compatible, stock, patched_sha)
         return build(source, receipt, patch5_image, stock, compatible, boot, apk_path, output, work_root)
     boot_report = publish_boot(output, boot, compatible, stock, patched_sha)
     del compatible, patched, apk

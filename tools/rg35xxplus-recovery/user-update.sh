@@ -25,8 +25,12 @@ for name in system vendor; do
     awk -v dev="$devno" '$3==dev {found=1} END {exit found ? 1 : 0}' /proc/self/mountinfo || die "$name is mounted"
     hash=$(unzip -p "$ZIP" "$name.img" | sha256sum) || die "$name sparse read failed"
     [ "${hash%% *}" = "$(get "${name}_sparse_sha256")" ] || die "$name sparse digest mismatch"
-    length=$(unzip -p "$ZIP" "$name.img" | /recovery/bin/simgstream | wc -c) || die "$name length check failed"
-    [ "$length" -eq "$bytes" ] || die "$name expanded size mismatch"
+    # This BusyBox wc wraps on large streams. dd reblocks short pipe
+    # reads into MiB records; a trailing partial record must also fail.
+    report=/tmp/update/length-"$name"
+    unzip -p "$ZIP" "$name.img" | /recovery/bin/simgstream | dd ibs=64k obs=1M of=/dev/null 2>"$report" || die "$name length check failed"
+    expected="$((bytes / 1048576))+0 records out"
+    grep -Fqx "$expected" "$report" || { cat "$report"; die "$name expanded size mismatch"; }
     hash=$(unzip -p "$ZIP" "$name.img" | /recovery/bin/simgstream | sha256sum) || die "$name expansion failed"
     [ "${hash%% *}" = "$(get "${name}_raw_sha256")" ] || die "$name expanded digest mismatch"
 done

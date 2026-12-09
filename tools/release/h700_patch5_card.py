@@ -46,7 +46,7 @@ def sparse(raw, output):
             dst.write(data)
 
 
-def wifi_policy(system, vendor):
+def wifi_policy(system, vendor, extra_rules=b''):
     work = vendor.work
     inputs = []
     for fs, path in ((system, "/system/etc/selinux/plat_sepolicy.cil"),
@@ -55,7 +55,10 @@ def wifi_policy(system, vendor):
                      (vendor, "/etc/selinux/vendor_sepolicy.cil")):
         inputs.append(readfile(fs.image, path, work / Path(path).name))
     with inputs[-1].open("ab") as target:
-        target.write(b"\n(allow hal_wifi_default hal_wifi_default (capability (setuid setgid)))\n")
+        if extra_rules:
+            target.write(b"\n" + extra_rules)
+        else:
+            target.write(b"\n(allow hal_wifi_default hal_wifi_default (capability (setuid setgid)))\n")
     tools = work.parent / "h700-004/android-out/host/linux-x86/bin"
     policy = work / "precompiled_sepolicy"
     subprocess.run([tools / "secilc", "-m", "-M", "true", "-G", "-c", "30", "-f", "/dev/null",

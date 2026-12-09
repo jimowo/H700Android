@@ -68,4 +68,14 @@
 <transport>hwbinder</transport><version>1.2</version><interface><name>ISupplicant</name>
 <instance>default</instance></interface><fqname>@1.2::ISupplicant/default</fqname></hal>
 <hal format="hidl"><name>android.hardware.thermal</name><transport>hwbinder</transport><version>2.0</version><interface><name>IThermal</name><instance>default</instance></interface></hal>
+    <hal format="hidl">
+        <name>android.hardware.bluetooth</name>
+        <transport>hwbinder</transport>
+        <version>1.0</version>
+        <interface>
+            <name>IBluetoothHci</name>
+            <instance>default</instance>
+        </interface>
+        <fqname>@1.0::IBluetoothHci/default</fqname>
+    </hal>
 </manifest>
