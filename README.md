@@ -2,6 +2,8 @@
 
 ## Patch5 user 蓝牙整卡测试版
 
+[换电脑恢复 WSL 编译环境与构建步骤](docs/WSL_PATCH5_BUILD_zh-CN.md)
+
 整卡沿用 ROC OS 0.0.4 的分区布局和出厂 userdata，使用从 patch5 源码重编的 Android 10 ARM64 user 系统。Android 框架与蓝牙服务使用同一平台签名。整卡包含 RTL8821CS 蓝牙组件、原版十字键鼠标、WebView 153 和 Magisk 31.1 首次开机安装脚本。
 
 下载 Release 中的 `.img.gz`，解压后将 `.img` 写入备用 TF1。整卡写入会覆盖目标卡。开机按住 L1 + R1 可进入恢复环境。修正版已解决校验 8 GiB system 分区时报 expanded size mismatch 的问题。
